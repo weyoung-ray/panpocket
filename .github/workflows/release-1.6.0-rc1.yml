@@ -1,0 +1,38 @@
+name: Publish PanPocket 1.6.0 RC1
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-1.6.0-rc1.yml
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'weyoung-ray/panpocket'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish verified RC1 and confirm the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: weyoung-ray/panpocket
+          SOURCE: d0a8bac926ea34800b1b142132d6d97db153f24b
+          TAG: v1.6.0-rc.1
+          PACKAGE: PanPocket-1.6.0-RC1.zip
+          DIGEST: f19d9223c2b9264a82d7da253d51b86759409c5407190772491f4e8ab59a0a50
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists. No changes made."
+            exit 0
+          fi
+          for item in "dist/$PACKAGE" "RELEASE_NOTES.md"; do
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/$item?ref=$SOURCE" > "$(basename "$item")"
+          done
+          echo "$DIGEST  $PACKAGE" > "$PACKAGE.sha256"
+          sha256sum --check "$PACKAGE.sha256"
+          unzip -tq "$PACKAGE"
+          gh release create "$TAG" "$PACKAGE" "$PACKAGE.sha256" --target "$SOURCE" --prerelease --title 'PanPocket 1.6.0 RC1 · Windows x64 公開測試版' --notes-file RELEASE_NOTES.md
+          test "$(gh release view "$TAG" --json isDraft,isPrerelease --jq '.isPrerelease and (.isDraft | not)')" = true
+          gh release download "$TAG" -p "$PACKAGE" --dir verify
+          echo "$DIGEST  verify/$PACKAGE" | sha256sum --check
