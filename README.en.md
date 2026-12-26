@@ -1,6 +1,10 @@
 # PanPocket 1.6.0 RC1
 
-**[Download for Windows x64 · Portable build](https://github.com/weyoung-ray/panpocket/raw/main/dist/PanPocket-1.6.0-RC1.zip)**
+**[Download for Windows x64 · Portable build](https://github.com/weyoung-ray/panpocket/releases/download/v1.6.0-rc.1/PanPocket-1.6.0-RC1.zip)**
+
+The original RC1 is unsigned. Windows may show an unknown publisher. Check the SHA-256 digest and share the release page.
+
+[Release & SHA-256](https://github.com/weyoung-ray/panpocket/releases/tag/v1.6.0-rc.1) · [Code signing policy](SIGNING.md) · [Privacy](PRIVACY.md) · [MIT](LICENSE) · [Windows CI](https://github.com/weyoung-ray/panpocket/actions/workflows/portable.yml)
 
 Portable Baidu Netdisk download manager for 64-bit Windows 10 and 11. Requires .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. The main interface supports Traditional and Simplified Chinese.
 

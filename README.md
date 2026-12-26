@@ -4,7 +4,11 @@
 
 Windows 10 / 11 x64 的百度網盤下載工具。貼上分享文字或 QR Code 截圖，先整份轉存，再選擇要下載到電腦的檔案。也能從「我的網盤」直接選取。
 
-**[下載 PanPocket 1.6.0 RC1 · Windows x64 免安裝版（4.93 MiB）](https://github.com/weyoung-ray/panpocket/raw/main/dist/PanPocket-1.6.0-RC1.zip)**
+**[下載 PanPocket 1.6.0 RC1 · Windows x64 免安裝版（4.93 MiB）](https://github.com/weyoung-ray/panpocket/releases/download/v1.6.0-rc.1/PanPocket-1.6.0-RC1.zip)**
+
+原始 RC1 尚未簽章，Windows 可能顯示「不明的發行者」。請核對 SHA-256，分享時請寄下載頁連結。
+
+[Release & SHA-256](https://github.com/weyoung-ray/panpocket/releases/tag/v1.6.0-rc.1) · [Code signing policy](SIGNING.md) · [Privacy](PRIVACY.md) · [MIT](LICENSE) · [Windows CI](https://github.com/weyoung-ray/panpocket/actions/workflows/portable.yml)
 
 [發行版本](https://github.com/weyoung-ray/panpocket/releases) · [回報問題](https://github.com/weyoung-ray/panpocket/issues/new?template=bug_report.md) · [SHA-256](dist/PanPocket-1.6.0-RC1.zip.sha256)
 

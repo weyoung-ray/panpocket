@@ -1,0 +1,51 @@
+name: Portable Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: Request approval and publish a signed prerelease
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.24.4'
+          cache: false
+      - name: Test engine and compile desktop application
+        shell: pwsh
+        run: ./ci/build.ps1
+      - name: Test portable ZIP and integrity checks
+        shell: pwsh
+        run: ./ci/package.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: unsigned-check
+          path: out/*
+          if-no-files-found: error
+          retention-days: 2
+  scan:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: unsigned-check
+          path: out
+      - name: Verify SHA-256 and scan the archive and extracted files
+        run: bash ci/scan.sh

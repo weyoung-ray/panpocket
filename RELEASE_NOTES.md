@@ -25,3 +25,10 @@
 回報時請附上 Windows 版本、縮放比例及操作步驟。請勿附上帳號、提取碼、私人分享連結或 Data 資料夾。
 
 SHA-256 `f19d9223c2b9264a82d7da253d51b86759409c5407190772491f4e8ab59a0a50`
+
+
+### 下載驗證與發布者
+
+本頁原始 RC1 的 PanPocket.exe 未簽章，Windows 可能顯示「不明的發行者」。下載後可在 PowerShell 執行 `Get-FileHash .\PanPocket-1.6.0-RC1.zip -Algorithm SHA256`，比對上方完整雜湊。若不一致請勿執行。分享時請寄送本頁連結，無須附加 ZIP。
+
+[Code signing policy](https://github.com/weyoung-ray/panpocket/blob/main/SIGNING.md) · [隱私說明](https://github.com/weyoung-ray/panpocket/blob/main/PRIVACY.md) · [建置記錄](https://github.com/weyoung-ray/panpocket/actions/workflows/portable.yml)
