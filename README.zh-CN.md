@@ -4,6 +4,8 @@
 
 原始 RC1 尚未签名。Windows 可能显示未知发布者。请核对 SHA-256，分享时请使用发布页链接。
 
+后续带有 [GitHub 构建来源证明](SIGNING.md#build-provenance) 的版本，可从发布页核对 ZIP 对应的源代码和构建记录。原始 RC1 仅提供 SHA-256。
+
 [Release & SHA-256](https://github.com/weyoung-ray/panpocket/releases/tag/v1.6.0-rc.1) · [Code signing policy](SIGNING.md) · [Privacy](PRIVACY.md) · [MIT](LICENSE) · [Windows CI](https://github.com/weyoung-ray/panpocket/actions/workflows/portable.yml)
 
 适用于 Windows 10 / 11 x64 的便携式百度网盘下载工具。需要 .NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。

@@ -15,9 +15,20 @@ The original PanPocket 1.6.0 RC1 ZIP is **unsigned**. The Foundation retains own
 
 In PowerShell, run `Get-FileHash .\PanPocket-1.6.0-RC1.zip -Algorithm SHA256` and compare all 64 characters with the release digest. Stop on mismatch. Hashes verify file consistency and do not establish publisher identity. For a signed build also check `Get-AuthenticodeSignature .\PanPocket.exe` and the listed publisher. Never disable Windows protections to run a download.
 
+## Build provenance
+
+The original RC1 predates attestations. For a new ZIP, follow the attestation link in its release notes and compare the SHA-256 with your local file. For cryptographic verification, run the exact GitHub CLI command in those notes from the download directory. It checks the repository, workflow, main branch, release commit and GitHub-hosted runner. A failed check means you should stop and check the download and source.
+
+GitHub stores the proof separately. PanPocket needs no extra installation. An attestation identifies the build that produced the ZIP. Windows can still show an unknown publisher for unsigned executables.
+
 ## Release workflow
 
 1. Pushes to main and pull requests run [Portable Windows](.github/workflows/portable.yml) on standard GitHub-hosted runners. The workflow builds the engine from a fixed upstream commit plus the checked-in overlay, verifies its hash and the five pinned third-party files, and compiles the desktop app using Roslyn. It tests extraction, startup and rejection of a modified engine. ClamAV checks both the original release and the new candidate. Two-day CI artifacts are for verification.
-2. After Foundation acceptance, link this repository to the GitHub.com trusted build system, restrict signing to reviewed main builds, import [the EXE-only artifact configuration](ci/signpath.xml) and require manual approval. Set the submitter-only actions secret SIGNPATH_API_TOKEN and repository variables SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG, SIGNPATH_POLICY_SLUG and SIGNPATH_ARTIFACT_SLUG. Never commit tokens.
-3. From the main branch run Portable Windows with the signing option enabled. Review the exact commit and approve the request in SignPath within 60 minutes. Only PanPocket.exe is submitted. The workflow checks Authenticode, publisher, timestamp, payload identity and startup, then rescans the signed package. Only the publish job can write a GitHub release. A failed check does not fall back to an unsigned release.
-4. The signed prerelease has its own tag v1.6.0-rc.1.signed.1. The original RC1 assets remain unchanged. For a later version, review product metadata, version gates, engine pins, tag, filenames and notes together before requesting a signature. An interrupted draft requires review before retrying.
+2. Only successful main pushes and manual main runs in this repository can attest the final scanned ZIP. CI verifies both the generated bundle and the proof retrieved from GitHub. Pull requests only build and scan. Pushes never publish.
+3. For an unsigned prerelease, run Portable Windows on reviewed main with only `publish_unsigned` enabled. This publishes `v1.6.0-rc.1.attested.1` after verification. Both release options default to off and cannot be combined. Publication checks the attested digest again, compares draft assets, then downloads and compares the published ZIP and checksum. Use a fresh tag for any later build.
+
+### Optional Windows signing
+
+1. After Foundation acceptance, link this repository to the GitHub.com trusted build system, restrict signing to reviewed main builds, import [the EXE-only artifact configuration](ci/signpath.xml) and require manual approval. Set the submitter-only actions secret SIGNPATH_API_TOKEN and repository variables SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG, SIGNPATH_POLICY_SLUG and SIGNPATH_ARTIFACT_SLUG. Never commit tokens.
+2. From the main branch run Portable Windows with the signing option enabled. Review the exact commit and approve the request in SignPath within 60 minutes. Only PanPocket.exe is submitted. The workflow checks Authenticode, publisher, timestamp, payload identity and startup, then rescans the signed package. Only the publish job can write a GitHub release. A failed check does not fall back to an unsigned release.
+3. The signed prerelease has its own tag v1.6.0-rc.1.signed.1. The original RC1 assets remain unchanged. For a later version, review product metadata, version gates, engine pins, tag, filenames and notes together before requesting a signature. An interrupted draft requires review before retrying.

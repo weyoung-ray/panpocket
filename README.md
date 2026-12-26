@@ -8,6 +8,8 @@ Windows 10 / 11 x64 的百度網盤下載工具。貼上分享文字或 QR Code 
 
 原始 RC1 尚未簽章，Windows 可能顯示「不明的發行者」。請核對 SHA-256，分享時請寄下載頁連結。
 
+後續附有 [GitHub 建置來源證明](SIGNING.md#build-provenance) 的版本，可從發布頁核對 ZIP 對應的原始碼及建置紀錄。原始 RC1 僅提供 SHA-256。
+
 [Release & SHA-256](https://github.com/weyoung-ray/panpocket/releases/tag/v1.6.0-rc.1) · [Code signing policy](SIGNING.md) · [Privacy](PRIVACY.md) · [MIT](LICENSE) · [Windows CI](https://github.com/weyoung-ray/panpocket/actions/workflows/portable.yml)
 
 [發行版本](https://github.com/weyoung-ray/panpocket/releases) · [回報問題](https://github.com/weyoung-ray/panpocket/issues/new?template=bug_report.md) · [SHA-256](dist/PanPocket-1.6.0-RC1.zip.sha256)

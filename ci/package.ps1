@@ -13,7 +13,7 @@ if ($Signed) {
       (Get-Item $replacement).VersionInfo.ProductVersion -ne '1.6.0.0') { throw 'Wrong signed product' }
   Copy-Item $replacement $exe -Force
 }
-$name = if ($Signed) { 'PanPocket-1.6.0-RC1-signed' } else { 'PanPocket-1.6.0-RC1-ci-unsigned' }
+$name = if ($Signed) { 'PanPocket-1.6.0-RC1-signed' } else { 'PanPocket-1.6.0-RC1-unsigned' }
 [void](New-Item -ItemType Directory -Path out)
 $path = "$root/out/$name.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory("$root/portable",$path,[IO.Compression.CompressionLevel]::Optimal,$false)

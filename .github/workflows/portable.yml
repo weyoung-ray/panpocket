@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      publish_unsigned:
+        description: Publish an attested portable prerelease without Windows signing
+        type: boolean
+        default: false
       sign:
         description: Request approval and publish a signed prerelease
         type: boolean
@@ -16,6 +20,10 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
+      - name: Reject conflicting release modes
+        if: inputs.publish_unsigned && inputs.sign
+        shell: pwsh
+        run: throw 'Choose only one release mode'
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
@@ -70,7 +78,7 @@ jobs:
       - name: Extract verified build from this run
         shell: pwsh
         run: |
-          $zip = 'candidate/PanPocket-1.6.0-RC1-ci-unsigned.zip'
+          $zip = 'candidate/PanPocket-1.6.0-RC1-unsigned.zip'
           if ((Get-FileHash $zip).Hash -ne (Get-Content "$zip.sha256").Split(' ')[0]) { throw 'Wrong digest' }
           Expand-Archive $zip -DestinationPath portable
       - name: Upload only PanPocket.exe
@@ -115,24 +123,86 @@ jobs:
           name: verified-signed
           path: out
       - run: bash ci/scan.sh
+  attest:
+    needs: [scan, scan-signed]
+    # A skipped signing path is valid only when signing was never requested.
+    if: >-
+      always() && !cancelled() && github.repository == 'weyoung-ray/panpocket' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.scan.result == 'success' &&
+      ((!inputs.sign && needs.scan-signed.result == 'skipped') ||
+       (inputs.sign && needs.scan-signed.result == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      sha256: ${{ steps.check.outputs.sha256 }}
+      url: ${{ steps.proof.outputs.attestation-url }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ inputs.sign && 'verified-signed' || 'unsigned-check' }}
+          path: out
+      - name: Check the final ZIP against its packaged digest
+        id: check
+        working-directory: out
+        env:
+          KIND: ${{ inputs.sign && 'signed' || 'unsigned' }}
+        run: |
+          file="PanPocket-1.6.0-RC1-$KIND.zip"
+          digest=$(sha256sum "$file" | cut -d' ' -f1)
+          [[ $(tr -d '\r' < "$file.sha256") == "$digest  $file" ]]
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
+          echo "file=out/$file" >> "$GITHUB_OUTPUT"
+      - name: Attest the portable ZIP
+        id: proof
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: ${{ steps.check.outputs.file }}
+          create-storage-record: false
+      - name: Verify provenance and public lookup for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE: ${{ steps.check.outputs.file }}
+          BUNDLE: ${{ steps.proof.outputs.bundle-path }}
+        run: |
+          policy=(--repo "$GITHUB_REPOSITORY" --source-ref refs/heads/main
+                  --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+                  --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/portable.yml")
+          gh attestation verify "$FILE" "${policy[@]}" --bundle "$BUNDLE"
+          for wait in 0 5 15 30; do
+            sleep "$wait"
+            if gh attestation verify "$FILE" "${policy[@]}"; then exit 0; fi
+          done
+          exit 1
   publish:
-    needs: scan-signed
-    if: github.event_name == 'workflow_dispatch' && inputs.sign && github.ref == 'refs/heads/main' && github.repository == 'weyoung-ray/panpocket'
+    needs: attest
+    if: >-
+      always() && !cancelled() && needs.attest.result == 'success' &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.repository == 'weyoung-ray/panpocket' && inputs.publish_unsigned != inputs.sign
     permissions:
       contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    concurrency: panpocket-signed-release
+    concurrency: panpocket-portable-release
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: verified-signed
+          name: ${{ inputs.sign && 'verified-signed' || 'unsigned-check' }}
           path: out
       - name: Verify draft, publish and compare public download
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          KIND: ${{ inputs.sign && 'signed' || 'unsigned' }}
+          ATTESTED_SHA256: ${{ needs.attest.outputs.sha256 }}
+          ATTESTATION_URL: ${{ needs.attest.outputs.url }}
         run: bash ci/publish.sh
