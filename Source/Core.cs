@@ -191,12 +191,20 @@ class Preferences{
    else if(threads!=12)smart=false;
    revision=1;
   }
+  if(revision<3){
+   if(smart&&parallel==2&&threads==12)threads=16;
+   revision=3;
+  }
   if(span!=1&&span!=2&&span!=4)span=2;
   parallel=Math.Max(1,Math.Min(5,parallel));threads=Math.Max(1,Math.Min(16,threads));limit=Math.Max(0,Math.Min(1000000,limit));}
 }
 class Recent{public string path="",when="",share="",secret="";public string[] names=new string[0];}
 class Places{public string cloud="/PanPocket";public string[] pins=new string[0];public Recent[] recent=new Recent[0];}
 class Entry{
+ [ScriptIgnore] public string ShareId="",ProtectedCode="";
+ public string Identity(){
+  return ShareId==""?Fid:"s"+ShareId+"."+Fid+"."+Stamp.ToString(System.Globalization.CultureInfo.InvariantCulture);
+ }
  public bool Folder=false;
  public string Digest="";
  public long Stamp=0;
@@ -228,7 +236,7 @@ class Job{
  }
  public string uid=Guid.NewGuid().ToString("N"),share="",source="",cloudid="",secret="",dir="",remote="",fid="",root="",rel="",state="queued",detail="";
  public long bytes,size,speed,order;
- public bool clean=false;
+ public bool clean=false,direct=false;
  public string Target(){return Local(root,rel);}
  public static string Local(string root,string rel){
   if(String.IsNullOrWhiteSpace(root)||String.IsNullOrWhiteSpace(rel)||rel.Contains("\\"))throw new InvalidDataException("檔名或路徑無效。");
@@ -369,7 +377,7 @@ class Candidate{
  public Job old;
  public string rel="",status="",signature="";
  public long have;
- public object Public(){return new {rel,status,have,size=file.Size,canCopy=Regex.IsMatch(file.Digest??"","^[a-fA-F0-9]{32}$"),family=Plan.Family(rel)};}
+ public object Public(){return new {rel,status,have,fixable,size=file.Size,canCopy=Regex.IsMatch(file.Digest??"","^[a-fA-F0-9]{32}$"),family=Plan.Family(rel)};}
 }
 class Plan{
  public string id=Guid.NewGuid().ToString("N"),root="",token="";
@@ -381,6 +389,15 @@ class Plan{
  public static string Family(string rel){
   var m=Regex.Match(rel,@"^(.+)\.part[0-9]+\.(?:exe|rar|7z|zip)$|^(.+\.(?:rar|zip|7z))\.[0-9]{3,}$",RegexOptions.IgnoreCase);
   return m.Success?(m.Groups[1].Success?m.Groups[1].Value:m.Groups[2].Value):"";
+ }
+ // Indices refer only to this immutable, token-bound preview. Keep the original
+ // intact for re-analysis or retry. All downstream effects use this subset.
+ public Plan Selected(int[] ids){
+  if(ids==null||ids.Length==0)throw new IOException("請至少勾選一個檔案。");
+  var selected=new HashSet<int>(ids);
+  if(ids.Length>rows.Count||selected.Count!=ids.Length||selected.Any(i=>i<0||i>=rows.Count))
+   throw new IOException("勾選清單有誤，請重新選取。");
+  return new Plan{root=root,token=token,rows=rows.Where((r,i)=>selected.Contains(i)).ToList()};
  }
  public bool CanRepair(){
   var a=rows.Where(r=>r.status=="conflict").ToArray();
@@ -424,9 +441,9 @@ class Plan{
    var partial=new FileInfo(file+".partial");var meta=new FileInfo(file+".ppstate");
    if(!partial.Exists||!meta.Exists||partial.Length!=f.Size||meta.Length>67108864||File.Exists(file)||(partial.Attributes&FileAttributes.ReparsePoint)!=0||(meta.Attributes&FileAttributes.ReparsePoint)!=0)return false;
    var m=Json.Read<Offsets>(File.ReadAllText(meta.FullName));var a=m.Key.Split(':');
-   if(a.Length!=3||!Regex.IsMatch(a[0],"^[0-9]+$")||a[1]!=f.Size.ToString()||m.Off==null||m.Off.LongLength!=(f.Size+block-1)/block)return false;
+   if(a.Length!=3||!Regex.IsMatch(a[0],@"\A(?:[0-9]+|s1[A-Za-z0-9_-]{4,22}\.[0-9]{1,23}\.[0-9]+)\z")||a[1]!=f.Size.ToString()||m.Off==null||m.Off.LongLength!=(f.Size+block-1)/block)return false;
    bool sameDigest=ValidHash(a[2])&&Ord.Equals(a[2],f.Digest);
-   if(a[0]!=f.Fid&&!sameDigest)return false;
+   if(a[0]!=f.Identity()&&!sameDigest)return false;
    if(ValidHash(f.Digest)&&!ValidHash(a[2]))return false;
    if(ValidHash(f.Digest)&&ValidHash(a[2])&&!sameDigest)return false;
    for(int i=0;i<m.Off.Length;i++){
@@ -440,7 +457,7 @@ class Plan{
   var plan=new Plan{root=Engine.EncodeDestination(dest),token=token};
   var occupied=new HashSet<string>(Ord);
   var index=new Dictionary<string,Job>(Ord);
-  var byId=new Dictionary<string,Job>(Ord);
+  var byId=new Dictionary<string,Job>(StringComparer.Ordinal);
   foreach(var j in jobs){
    try{
     string file=j.Target();
@@ -458,11 +475,11 @@ class Plan{
    string p=Job.Local(plan.root,f.Rel);
    Job j;index.TryGetValue(p,out j);
    Job known;
-   if(j==null&&!Reserved(p)&&byId.TryGetValue(f.Fid,out known)&&known.size==f.Size&&known.state=="done"&&!Ord.Equals(known.Target(),p)&&File.Exists(known.Target())&&ValidHash(f.Digest)){
+   if(j==null&&!Reserved(p)&&byId.TryGetValue(f.Identity(),out known)&&known.size==f.Size&&known.state=="done"&&!Ord.Equals(known.Target(),p)&&File.Exists(known.Target())&&ValidHash(f.Digest)){
     notify(k);
     if(Job.Same(known.Target(),f,cancel)){row.signature=Snapshot(p);row.status="copy";row.localFrom=known.Target();row.have=f.Size;continue;}
    }
-   bool identity=j!=null&&j.size==f.Size&&((j.cloudid==f.Fid&&!(ValidHash(j.digest)&&ValidHash(f.Digest)&&!Ord.Equals(j.digest,f.Digest)))||(ValidHash(f.Digest)&&Ord.Equals(f.Digest,j.digest)));
+   bool identity=j!=null&&j.size==f.Size&&((j.cloudid==f.Identity()&&!(ValidHash(j.digest)&&ValidHash(f.Digest)&&!Ord.Equals(j.digest,f.Digest)))||(ValidHash(f.Digest)&&Ord.Equals(f.Digest,j.digest)));
    if(identity&&j.state!="done")row.old=j;
    if(identity&&(j.state=="active"||j.state=="pausing"||j.state=="queued")){
     row.status="running";row.have=Math.Max(0,Math.Min(f.Size,j.bytes));continue;
@@ -471,7 +488,7 @@ class Plan{
    if(File.Exists(p)){
     if(new FileInfo(p).Length==f.Size){
      notify(k);
-     bool receipt=identity&&j.state=="done"&&j.cloudid==f.Fid&&j.stamp==f.Stamp&&j.remote==f.Remote&&Ord.Equals(j.digest,f.Digest)&&ValidHash(j.localDigest)&&(f.Stamp>0||ValidHash(f.Digest));
+     bool receipt=identity&&j.state=="done"&&j.cloudid==f.Identity()&&j.stamp==f.Stamp&&j.remote==f.Remote&&Ord.Equals(j.digest,f.Digest)&&ValidHash(j.localDigest)&&(f.Stamp>0||ValidHash(f.Digest));
      bool equal=Job.Same(p,receipt?new Entry{Size=f.Size,Digest=j.localDigest}:f,cancel);
      if(equal&&Snapshot(p)==row.signature){row.status="done";row.have=f.Size;continue;}
     }
@@ -496,6 +513,7 @@ class Plan{
   var pending=new List<Job>();
   string batch=Guid.NewGuid().ToString("N");
   string title=parent=="/"?"我的網盤":parent.Substring(parent.LastIndexOf('/')+1);
+  if(rows[0].file.ShareId!="")title="分享直接下載";
   var first=rows[0].file.Rel.Split('/')[0];
   if(rows[0].file.Rel.Contains("/")&&rows.All(x=>x.file.Rel.Split('/')[0]==first))title=first;
   long order=jobs.Count==0?0:jobs.Max(j=>j.order)+1;
@@ -525,9 +543,10 @@ class Plan{
     if(!Inspect(target,f,out count)||count!=row.have)throw new IOException("續傳紀錄已變動，請重新分析。");
     saved+=row.have;
    }else required+=f.Size;
-   Recent recent=null;string ancestor=f.Remote;
+   Recent recent=null;string ancestor=f.ShareId==""?f.Remote:"";
    while(ancestor.Length>0&&!lookup.TryGetValue(ancestor,out recent)){int pos=ancestor.LastIndexOf('/');if(pos<=0)break;ancestor=ancestor.Substring(0,pos);}
-   var item=new Job{created=DateTime.UtcNow.Ticks,share=recent==null?"":recent.share,secret=recent==null?"":recent.secret,source=f.Rel,cloudid=f.Fid,fid=f.Fid,remote=f.Remote,dir=parent,root=root,rel=again?f.Rel:row.rel,size=f.Size,order=order++,batch=batch,title=title,stamp=f.Stamp,digest=f.Digest,adopt=resume,bytes=resume?row.have:0};
+   var item=new Job{created=DateTime.UtcNow.Ticks,share=recent==null?"":recent.share,secret=recent==null?"":recent.secret,source=f.Rel,cloudid=f.Identity(),fid=f.Fid,remote=f.Remote,dir=parent,root=root,rel=again?f.Rel:row.rel,size=f.Size,order=order++,batch=batch,title=title,stamp=f.Stamp,digest=f.Digest,adopt=resume,bytes=resume?row.have:0};
+   if(f.ShareId!=""){item.direct=true;item.share=f.ShareId;item.secret=f.ProtectedCode;}
    if(separate)item.rel=folder+"/"+Path.GetFileName(row.rel);
    if(!again&&(row.status=="copy"||separate&&row.status=="done"&&ValidHash(f.Digest))){
     item.localFrom=row.status=="copy"?row.localFrom:target;saved+=f.Size;
@@ -557,7 +576,7 @@ static class CloudEdit{
   if(!IsEdit(m.cmd)||!m.confirm||m.items==null||m.items.Length==0||m.items.Length>100)throw new IOException("請選取 1 至 100 個項目並確認。");
   foreach(var f in m.items){
    if(f==null||String.IsNullOrEmpty(f.Rel)||f.Rel=="."||f.Rel==".."||f.Rel.Contains("/")||f.Rel.Contains("\\")||f.Remote!=m.dir.TrimEnd('/')+"/"+f.Rel)throw new IOException("選取的項目不在目前位置。");
-   if(m.cmd!="duplicate"&&jobs.Any(j=>j.state!="done"&&(Under(j.remote,f.Remote)||Under(j.dir,f.Remote)||j.cloudid==f.Fid)))throw new IOException("選取項目含有尚未完成的下載。請等下載完成，或先從下載管理移除該任務。");
+   if(m.cmd!="duplicate"&&jobs.Any(j=>!j.direct&&j.state!="done"&&(Under(j.remote,f.Remote)||Under(j.dir,f.Remote)||j.cloudid==f.Identity())))throw new IOException("選取項目含有尚未完成的下載。請等下載完成，或先從下載管理移除該任務。");
   }
  }
  public static string Map(string s,Message m){
@@ -581,7 +600,7 @@ static class CloudEdit{
    }
   }
   places.recent=recent.Take(16).ToArray();
-  foreach(var job in jobs.Where(j=>j.state=="done"&&j.remote!="")){
+  foreach(var job in jobs.Where(j=>!j.direct&&j.state=="done"&&j.remote!="")){
    string path=Map(job.remote,m);
    if(path==job.remote)continue;
    job.remote=path;

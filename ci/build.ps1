@@ -41,9 +41,10 @@ try {
 } finally { Pop-Location }
 $hash = (Get-FileHash BaiduPCS-Go.exe).Hash.ToLowerInvariant()
 Write-Host "Rebuilt engine SHA-256 $hash"
-CheckDigest 'BaiduPCS-Go.exe' '5896e5eec18bbdad0c0de56692ccfe80fe05e9106b370f2f98479bccd2daf6b5'
+CheckDigest 'BaiduPCS-Go.exe' '452c053a6c1732e64ffce33e7f599d0dca5275a04595d6a89bbefe7ef7c9329f'
 cmd /d /c "call Source\build.cmd"
 CheckDigest 'BaiduPCS-Go.exe' $hash
+./ci/test-download.ps1
 $info = (Get-Item PanPocket.exe).VersionInfo
 Write-Host "Product $($info.ProductName) $($info.ProductVersion)"
 if ($info.ProductName -ne 'PanPocket' -or $info.ProductVersion -ne '1.6.0.0') { throw 'Wrong version metadata' }

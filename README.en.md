@@ -12,7 +12,7 @@ Portable Baidu Netdisk download manager for 64-bit Windows 10 and 11. Requires .
 
 1. Extract the full archive to a writable folder and run PanPocket.exe.
 2. Sign in to Baidu and choose a local directory. Paste a share URL or a QR screenshot with Ctrl + V. You can also browse your existing drive.
-3. A share is saved in full to your chosen cloud folder. Select files for local download and review the comparison. Reuse the original folder to resume valid checkpoints.
+3. In the development build, choose direct download or save the entire share first. Review individual checkboxes before downloading. Direct downloads require a valid share and never automatically save to your drive. The original RC1 supports save-first only. Reuse the original folder to resume valid checkpoints.
 4. Conflicting archive parts are grouped in a separate folder by default. Repair mode backs up conflicting files before replacing them.
 5. Closing the window keeps transfers running. Exit from the tray before upgrading. Back up the old folder and overlay the complete archive. Keep Data, .partial and .ppstate files and use the same Windows and Baidu accounts.
 

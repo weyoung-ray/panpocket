@@ -2,7 +2,9 @@
 
 [繁體中文完整說明](README.txt) · [简体中文](README.zh-CN.md) · [English](README.en.md)
 
-Windows 10 / 11 x64 的百度網盤下載工具。貼上分享文字或 QR Code 截圖，先整份轉存，再選擇要下載到電腦的檔案。也能從「我的網盤」直接選取。
+Windows 10 / 11 x64 的百度網盤下載工具。貼上分享文字或 QR Code 截圖，可以直接下載或先整份轉存。也能從「我的網盤」直接選取。
+
+新版功能目前在開發分支測試。下方原始 RC1 僅支援整份轉存後選檔。
 
 **[下載 PanPocket 1.6.0 RC1 · Windows x64 免安裝版（4.93 MiB）](https://github.com/weyoung-ray/panpocket/releases/download/v1.6.0-rc.1/PanPocket-1.6.0-RC1.zip)**
 
@@ -20,7 +22,7 @@ Windows 10 / 11 x64 的百度網盤下載工具。貼上分享文字或 QR Code 
 
 1. 完整解壓縮到可寫入的資料夾，執行 PanPocket.exe。需 .NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。
 2. 登入百度並選擇電腦上的下載資料夾。按 Ctrl + V 或開啟「我的網盤」。
-3. 確認轉存位置與選取項目。檢查本機比對結果，再啟動下載。
+3. 在新版測試包選「直接下載，不轉存」或「轉存後選檔」。在「下載至電腦」逐檔勾選，確認容量後開始。直接下載需要分享持續有效，百度若未提供下載權限，程式會停止，不會自動轉存。
 
 ## 更新
 

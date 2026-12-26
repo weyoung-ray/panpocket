@@ -165,12 +165,12 @@ static class Program { public static readonly EventWaitHandle Wake=new EventWait
    string phase="準備可攜資料夾";
    try{
     Engine.Prepare();
-    Engine.Exe=Engine.Binary("BaiduPCS-Go.exe","5896e5eec18bbdad0c0de56692ccfe80fe05e9106b370f2f98479bccd2daf6b5");
+    Engine.Exe=Engine.Binary("BaiduPCS-Go.exe","452c053a6c1732e64ffce33e7f599d0dca5275a04595d6a89bbefe7ef7c9329f");
     phase="載入執行紀錄與路徑元件";
     StartupCheck();
     phase="檢查相依檔案";
     if(check){
-     Engine.Binary("BaiduPCS-Go.exe","5896e5eec18bbdad0c0de56692ccfe80fe05e9106b370f2f98479bccd2daf6b5");
+     Engine.Binary("BaiduPCS-Go.exe","452c053a6c1732e64ffce33e7f599d0dca5275a04595d6a89bbefe7ef7c9329f");
      Engine.Binary("dwebp.exe","ee66951df0f868f0c41f49fcc2d0fc53072912b7357836317ca177cbae5eb343");
      Console.WriteLine("OK "+Engine.RunDir);Console.WriteLine(Engine.Recall());return 0;
     }
@@ -540,7 +540,7 @@ class Pocket:Form{
    while(checking&&!closing)await Task.Delay(100);
    if(closing)return;
    if(!await SignIn())throw new Exception("尚未完成百度登入，請登入後再試。");
-   if(m.cmd=="saveall"){
+   if(m.cmd=="saveall"||m.cmd=="list"){
     new Share{Id=m.id,Code=m.code}.BrowserUrl();
     if(m.code.Length!=4)throw new Exception("請確認四位提取碼。");
    }
@@ -559,9 +559,13 @@ class Pocket:Form{
     if(r.kind=="confirmed")confirmed=true;
    });
    if(scanning.stop&&!submitted)throw new OperationCanceledException();
-   if(m.cmd=="expand"){
+   if(m.cmd=="expand"||m.cmd=="list"){
     if(files.Length==0)throw new IOException("沒有可下載的項目。");
-    catalog=files;catalogDir=m.dir;catalogId=token=Guid.NewGuid().ToString("N");
+    if(m.cmd=="list"){
+     var secret=Vault.Protect(m.code);
+     foreach(var f in files){f.ShareId=m.id;f.ProtectedCode=secret;}
+    }
+    plan=null;catalog=files;catalogDir=m.cmd=="list"?"/":m.dir;catalogId=token=Guid.NewGuid().ToString("N");
    }
    if(m.cmd=="saveall"&&!submitted)throw new IOException("沒有收到轉存結果。");
   }catch(Exception e){
@@ -612,7 +616,7 @@ class Pocket:Form{
     if(synced)Publish();
     plan=value;
     Journal.Event("analysis "+String.Join(" ",plan.rows.GroupBy(r=>r.status).Select(g=>g.Key+"="+g.Count())));
-    Send("plan",new{id=plan.id,canRepair=plan.CanRepair(),rows=plan.rows.Select(r=>r.Public()).ToArray()});
+    Send("plan",new{id=plan.id,rows=plan.rows.Select(r=>r.Public()).ToArray()});
    }catch(OperationCanceledException){Send("planError","分析已取消");}
    catch(Exception e){Journal.Fault("analysis",e);Send("planError",e.Message);}
    finally{analysis=null;}
@@ -627,13 +631,14 @@ class Pocket:Form{
   adding=true;
   try{
    int skipped;long saved,need;
-   plan.repair=m.repair&&!m.again;
-   var pending=plan.Apply(m.again,jobs,places,catalogDir,out skipped,out saved,out need);
+   var selected=plan.Selected(m.ids);
+   selected.repair=m.repair&&!m.again;
+   var pending=selected.Apply(m.again,jobs,places,catalogDir,out skipped,out saved,out need);
    long available=-1;try{available=new DriveInfo(Path.GetPathRoot(dest)).AvailableFreeSpace;}catch{}
    if(available>=0&&need>available)throw new IOException("空間不足，請減少勾選或更換資料夾。");
-   var changes=pending.Concat(plan.completed).ToList();
+   var changes=pending.Concat(selected.completed).ToList();
    var ids=new HashSet<string>(changes.Select(x=>x.uid));
-   try{plan.Backup();db.Batch(()=>{foreach(var j in changes)Save(j);});}catch{plan.Undo();throw;}
+   try{selected.Backup();db.Batch(()=>{foreach(var j in changes)Save(j);});}catch{selected.Undo();throw;}
 
    jobs.RemoveAll(j=>ids.Contains(j.uid));resumeLater.RemoveAll(j=>ids.Contains(j.uid));
    jobs.AddRange(changes);jobs.Sort((a,b)=>a.order.CompareTo(b.order));avoided+=saved;plan=null;catalog=null;
@@ -641,16 +646,17 @@ class Pocket:Form{
    Send("enqueued",new{count=pending.Count,skipped,saved});Pump();
   }finally{adding=false;}
  }
+ const int SmartConnections=32;
  int Budget(Job j){
   if(!prefs.smart)return prefs.threads;
   var group=jobs.Where(x=>running.ContainsKey(x.uid)&&!running[x.uid].stop).ToList();
   if(group.Count==0)return prefs.threads;
-  int v=Math.Min(prefs.threads,24/group.Count);
+  int v=Math.Min(prefs.threads,SmartConnections/group.Count);
   if(group.Count>1&&prefs.limit==0){
    var busy=group.Where(x=>x.size-x.bytes>64L*1024*1024).ToList();
    if(busy.Count>0&&busy.Count<group.Count){
     if(!busy.Contains(j))return Math.Min(v,2);
-    v=Math.Min(prefs.threads,(24-2*(group.Count-busy.Count))/busy.Count);
+    v=Math.Min(prefs.threads,(SmartConnections-2*(group.Count-busy.Count))/busy.Count);
    }
   }
   return Math.Max(1,v);
@@ -692,13 +698,13 @@ class Pocket:Form{
     if(copied){j.localDigest=j.digest;j.bytes=j.size;j.state="done";j.detail="";Journal.Event(tag+" local copy verified");return;}
     j.bytes=0;j.detail="本機來源已變動，改由網盤下載";Save(j);
    }
-   var code=Vault.Read(j.secret);if(j.remote==""&&code.Length!=4)throw new IOException("無法讀取提取碼，請移除此任務並重新加入。");
+   var code=Vault.Read(j.secret);if((j.direct||j.remote=="")&&code.Length!=4)throw new IOException("無法讀取提取碼，請移除此任務並重新加入。");
    for(int attempt=0;attempt<4;attempt++){
     if(c.stop)throw new OperationCanceledException();
     try{
      if(!Directory.Exists(Path.Combine(Engine.Root,j.root)))throw new IOException("原下載位置離線，請接回後繼續。");
      string target=j.Target();
-     await Bridge.Run(new{Op="fetch",Name=j.source,CloudID=j.cloudid,Session=session,Id=j.share,Code=code,Dir=j.dir,Remote=j.remote,Fid=j.fid,Size=j.size,Dest=target,Threads=Budget(j),Smart=prefs.smart,Adopt=j.adopt,Span=prefs.span,Limit=(long)prefs.limit*1024, Stamp=j.stamp,Digest=j.digest},c,r=>{
+     await Bridge.Run(new{Op=j.direct?"direct":"fetch",Name=j.source,CloudID=j.cloudid,Session=session,Id=j.share,Code=code,Dir=j.dir,Remote=j.remote,Fid=j.fid,Size=j.size,Dest=target,Threads=Budget(j),Smart=prefs.smart,Adopt=j.adopt,Span=prefs.span,Limit=(long)prefs.limit*1024, Stamp=j.stamp,Digest=j.digest},c,r=>{
       if(r.kind=="stored"){j.remote=r.remote;j.cloudid=r.cloudid;Save(j);Journal.Event(tag+" stored");}
       if(r.kind=="receipt")j.localDigest=r.receipt;
       if(r.kind=="phase"){j.detail=r.text;Journal.Event(tag+" "+r.text);}
@@ -749,7 +755,7 @@ class Pocket:Form{
    if(m.cmd=="copyLink"){Clipboard.SetText(new Share{Id=job.share,Code=code}.BrowserUrl());Toast("已複製分享連結"+(code==""?"":"與提取碼"));return;}
    if(job.state!="done"||!Destination()||!Auth())return;
    if(!job.clean&&job.remote=="")throw new IOException("請重新加入分享。");
-   var copy=new Job{created=DateTime.UtcNow.Ticks,share=job.share,secret=job.secret,source=job.source,fid=job.fid,dir=job.clean?"/PanPocket/"+Guid.NewGuid().ToString("N"):job.dir,remote=job.clean?"":job.remote,cloudid=job.clean?"":job.cloudid,root=Engine.EncodeDestination(dest),rel=job.source,size=job.size,order=jobs.Max(x=>x.order)+1,stamp=job.stamp,digest=job.digest,title=job.title,batch=Guid.NewGuid().ToString("N")};
+   var copy=new Job{created=DateTime.UtcNow.Ticks,direct=job.direct,share=job.share,secret=job.secret,source=job.source,fid=job.fid,dir=job.clean?"/PanPocket/"+Guid.NewGuid().ToString("N"):job.dir,remote=job.clean?"":job.remote,cloudid=job.clean?"":job.cloudid,root=Engine.EncodeDestination(dest),rel=job.source,size=job.size,order=jobs.Max(x=>x.order)+1,stamp=job.stamp,digest=job.digest,title=job.title,batch=Guid.NewGuid().ToString("N")};
    string family=Plan.Family(copy.rel);
    if(family!=""){
     string folder=family+" (2)";
@@ -798,7 +804,7 @@ class Pocket:Form{
     case "copyPath":if(dest!=""){Clipboard.SetText(dest);Toast("已複製完整路徑");}break;
     case "chrome":Chrome(m.id,m.code);break;
     case "rename":case "relocate":case "duplicate":case "trash":await Edit(m);break;
-    case "browse":case "mkdir":case "saveall":case "expand":await Cloud(m);break;
+    case "browse":case "mkdir":case "saveall":case "list":case "expand":await Cloud(m);break;
     case "pin":if(!Auth())return;places.pins=places.pins.Contains(m.dir)?places.pins.Where(v=>v!=m.dir).ToArray():new[]{m.dir}.Concat(places.pins).ToArray();PlacesChanged();break;
     case "default":if(!Auth())return;places.cloud=m.dir;PlacesChanged();break;
     case "cancel":if(scanning!=null)scanning.Pause();catalog=null;break;
