@@ -26,13 +26,15 @@ jobs:
             echo "Release already exists. No changes made."
             exit 0
           fi
-          for item in "dist/$PACKAGE" "RELEASE_NOTES.md"; do
-            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/$item?ref=$SOURCE" > "$(basename "$item")"
-          done
+          git init -q
+          git fetch --depth=1 "https://github.com/$GH_REPO.git" "$SOURCE"
+          git show "$SOURCE:dist/$PACKAGE" > "$PACKAGE"
+          git show "$SOURCE:RELEASE_NOTES.md" > RELEASE_NOTES.md
           echo "$DIGEST  $PACKAGE" > "$PACKAGE.sha256"
           sha256sum --check "$PACKAGE.sha256"
           unzip -tq "$PACKAGE"
           gh release create "$TAG" "$PACKAGE" "$PACKAGE.sha256" --target "$SOURCE" --prerelease --title 'PanPocket 1.6.0 RC1 · Windows x64 公開測試版' --notes-file RELEASE_NOTES.md
           test "$(gh release view "$TAG" --json isDraft,isPrerelease --jq '.isPrerelease and (.isDraft | not)')" = true
-          gh release download "$TAG" -p "$PACKAGE" --dir verify
+          mkdir verify
+          curl --retry 3 --retry-all-errors -fsSL "https://github.com/$GH_REPO/releases/download/$TAG/$PACKAGE" -o "verify/$PACKAGE"
           echo "$DIGEST  verify/$PACKAGE" | sha256sum --check
