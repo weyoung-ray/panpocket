@@ -12,9 +12,36 @@ class SelectionTest {
   custom.Bound();Require(!custom.smart&&custom.threads==12);
   var folder=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"))).FullName;
   try{
-   var first=new Entry{Rel="set.part1.rar",Remote="/",Size=11,Fid="1",ShareId="1abcde",ProtectedCode="test-secret"};
-   var second=new Entry{Rel="set.part2.rar",Remote="/",Size=13,Fid="2",ShareId="1abcde",ProtectedCode="test-secret"};
-   Require(!Json.Write(first).Contains("test-secret"));
+   var places=new Places{recent=new[]{new Recent{path="/PanPocket/sample (2)",names=new[]{"sample"}}}};
+   foreach(var dir in new[]{"/PanPocket/sample (2)","/PanPocket/sample (2)/sample","/PanPocket/sample (2)/sample/sub"}){
+    const string remote="/PanPocket/sample (2)/sample/sub/1.rar";
+    var entry=new Entry{Fid="42",Rel=remote.Substring(dir.Length+1),Remote=remote,Size=5};
+    entry.KeepFolder(dir,places);
+    Require(entry.Rel=="sample/sub/1.rar"&&entry.Remote==remote);
+   }
+   foreach(var dir in new[]{"/","/sample"}){
+    var entry=new Entry{Fid="42",Rel=dir=="/"?"sample/1.rar":"1.rar",Remote="/sample/1.rar",Size=5};
+    entry.KeepFolder(dir,places);
+    var plan=Plan.Build(folder,"folders",new[]{entry},new Job[0],CancellationToken.None,n=>{});
+    var job=plan.Selected(new[]{0}).Apply(false,new List<Job>(),places,dir,out _,out _,out _)[0];
+    Require(job.Target()==Path.Combine(folder,"sample","1.rar")&&job.remote==entry.Remote);
+   }
+   var active=new Job{root=folder,rel="folder with spaces/part.rar",state="active"};
+   var dest=active.Target();
+   Require(active.ExplorerArguments().Contains("folder with spaces")&&Directory.Exists(Path.GetDirectoryName(dest)));
+   File.WriteAllText(dest+".partial","a");
+   Require(active.ExplorerArguments()=="/select,\""+dest+".partial\"");
+   File.Move(dest+".partial",dest);
+   active.state="done";
+   Require(active.ExplorerArguments()=="/select,\""+dest+"\"");
+   Console.WriteLine("Original folder and Explorer target tests passed");
+   var first=new Entry{Rel="set.part1.rar",Remote="/set.part1.rar",Size=11,Fid="1"};
+   var second=new Entry{Rel="set.part2.rar",Remote="/set.part2.rar",Size=13,Fid="2"};
+   foreach(var state in new[]{"active","queued","paused","error","done"}){
+    var legacy=new Job{direct=true,state=state,remote="/old",share="1abcde",cloudid="s1abcde.2.0"};
+    legacy.Restore();
+    Require(legacy.state==(state=="done"?"done":"error")&&legacy.remote==""&&legacy.cloudid==""&&legacy.share=="1abcde");
+   }
    var path=Path.Combine(folder,first.Rel);
    File.WriteAllText(path,"existing");
    var p=Plan.Build(folder,"preview",new[]{first,second},new Job[0],CancellationToken.None,n=>{});
@@ -29,7 +56,7 @@ class SelectionTest {
     var a=subset.Apply(again,new List<Job>(),new Places(),"/",out skipped,out saved,out need);
     Require(a.Count==1&&a[0].fid=="2"&&need==13&&saved==0&&skipped==0);
     var restored=Json.Read<Job>(Json.Write(a[0]));
-    Require(restored.direct&&restored.share=="1abcde"&&restored.secret=="test-secret"&&restored.cloudid=="s1abcde.2.0");
+    Require(!restored.direct&&restored.remote==second.Remote&&restored.cloudid=="2");
     if(!again)Require(restored.rel==second.Rel);
    }
    var path2=Path.Combine(folder,second.Rel);
@@ -42,10 +69,10 @@ class SelectionTest {
    p.Undo();
    File.Delete(path2);
    File.WriteAllBytes(path2+".partial",new byte[13]);
-   File.WriteAllText(path2+".ppstate",Json.Write(new Offsets{Key=second.Identity()+":13:",Off=new long[]{5}}));
+   File.WriteAllText(path2+".ppstate",Json.Write(new Offsets{Key=second.Fid+":13:",Off=new long[]{5}}));
    long have;
    Require(Plan.Inspect(path2,second,out have)&&have==5);
-   second.ShareId="1other";Require(!Plan.Inspect(path2,second,out have));
+   second.Fid="3";Require(!Plan.Inspect(path2,second,out have));
    Console.WriteLine("Selection, repair, resume and preference tests passed");
   }finally{Directory.Delete(folder,true);}
  }

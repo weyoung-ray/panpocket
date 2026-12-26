@@ -165,12 +165,12 @@ static class Program { public static readonly EventWaitHandle Wake=new EventWait
    string phase="準備可攜資料夾";
    try{
     Engine.Prepare();
-    Engine.Exe=Engine.Binary("BaiduPCS-Go.exe","452c053a6c1732e64ffce33e7f599d0dca5275a04595d6a89bbefe7ef7c9329f");
+    Engine.Exe=Engine.Binary("BaiduPCS-Go.exe","06c945fc1a0f7d02ea0b6fc383e73916933480ff3fb9ddd24fe87141055418cc");
     phase="載入執行紀錄與路徑元件";
     StartupCheck();
     phase="檢查相依檔案";
     if(check){
-     Engine.Binary("BaiduPCS-Go.exe","452c053a6c1732e64ffce33e7f599d0dca5275a04595d6a89bbefe7ef7c9329f");
+     Engine.Binary("BaiduPCS-Go.exe","06c945fc1a0f7d02ea0b6fc383e73916933480ff3fb9ddd24fe87141055418cc");
      Engine.Binary("dwebp.exe","ee66951df0f868f0c41f49fcc2d0fc53072912b7357836317ca177cbae5eb343");
      Console.WriteLine("OK "+Engine.RunDir);Console.WriteLine(Engine.Recall());return 0;
     }
@@ -540,7 +540,7 @@ class Pocket:Form{
    while(checking&&!closing)await Task.Delay(100);
    if(closing)return;
    if(!await SignIn())throw new Exception("尚未完成百度登入，請登入後再試。");
-   if(m.cmd=="saveall"||m.cmd=="list"){
+   if(m.cmd=="saveall"){
     new Share{Id=m.id,Code=m.code}.BrowserUrl();
     if(m.code.Length!=4)throw new Exception("請確認四位提取碼。");
    }
@@ -559,13 +559,10 @@ class Pocket:Form{
     if(r.kind=="confirmed")confirmed=true;
    });
    if(scanning.stop&&!submitted)throw new OperationCanceledException();
-   if(m.cmd=="expand"||m.cmd=="list"){
+   if(m.cmd=="expand"){
     if(files.Length==0)throw new IOException("沒有可下載的項目。");
-    if(m.cmd=="list"){
-     var secret=Vault.Protect(m.code);
-     foreach(var f in files){f.ShareId=m.id;f.ProtectedCode=secret;}
-    }
-    plan=null;catalog=files;catalogDir=m.cmd=="list"?"/":m.dir;catalogId=token=Guid.NewGuid().ToString("N");
+    foreach(var f in files)f.KeepFolder(m.dir,places);
+    plan=null;catalog=files;catalogDir=m.dir;catalogId=token=Guid.NewGuid().ToString("N");
    }
    if(m.cmd=="saveall"&&!submitted)throw new IOException("沒有收到轉存結果。");
   }catch(Exception e){
@@ -679,7 +676,7 @@ class Pocket:Form{
  void Pump(){
   if(closing||session.Length==0)return;
   while(running.Count<prefs.parallel){
-   var j=jobs.FirstOrDefault(x=>x.state=="queued"&&!running.ContainsKey(x.uid));
+   var j=jobs.FirstOrDefault(x=>!x.direct&&x.state=="queued"&&!running.ContainsKey(x.uid));
    if(j==null)break;
    var c=new Stopper();running.Add(j.uid,c);j.state="active";j.detail="正在連線";j.tuned=j.active=j.target=j.ceiling=j.nodes=j.retries=j.swaps=0;RunOne(j,c);
   }
@@ -698,13 +695,13 @@ class Pocket:Form{
     if(copied){j.localDigest=j.digest;j.bytes=j.size;j.state="done";j.detail="";Journal.Event(tag+" local copy verified");return;}
     j.bytes=0;j.detail="本機來源已變動，改由網盤下載";Save(j);
    }
-   var code=Vault.Read(j.secret);if((j.direct||j.remote=="")&&code.Length!=4)throw new IOException("無法讀取提取碼，請移除此任務並重新加入。");
+   var code=Vault.Read(j.secret);if(j.remote==""&&code.Length!=4)throw new IOException("無法讀取提取碼，請移除此任務並重新加入。");
    for(int attempt=0;attempt<4;attempt++){
     if(c.stop)throw new OperationCanceledException();
     try{
      if(!Directory.Exists(Path.Combine(Engine.Root,j.root)))throw new IOException("原下載位置離線，請接回後繼續。");
      string target=j.Target();
-     await Bridge.Run(new{Op=j.direct?"direct":"fetch",Name=j.source,CloudID=j.cloudid,Session=session,Id=j.share,Code=code,Dir=j.dir,Remote=j.remote,Fid=j.fid,Size=j.size,Dest=target,Threads=Budget(j),Smart=prefs.smart,Adopt=j.adopt,Span=prefs.span,Limit=(long)prefs.limit*1024, Stamp=j.stamp,Digest=j.digest},c,r=>{
+     await Bridge.Run(new{Op="fetch",Name=j.source,CloudID=j.cloudid,Session=session,Id=j.share,Code=code,Dir=j.dir,Remote=j.remote,Fid=j.fid,Size=j.size,Dest=target,Threads=Budget(j),Smart=prefs.smart,Adopt=j.adopt,Span=prefs.span,Limit=(long)prefs.limit*1024, Stamp=j.stamp,Digest=j.digest},c,r=>{
       if(r.kind=="stored"){j.remote=r.remote;j.cloudid=r.cloudid;Save(j);Journal.Event(tag+" stored");}
       if(r.kind=="receipt")j.localDigest=r.receipt;
       if(r.kind=="phase"){j.detail=r.text;Journal.Event(tag+" "+r.text);}
@@ -748,14 +745,22 @@ class Pocket:Form{
  void ControlJobs(Message m){
   if(!Auth()||closing)return;
   if(m.cmd=="moveQueue"){MoveQueue(m);return;}
+  if(m.cmd=="show"){
+   var item=jobs.FirstOrDefault(j=>j.uid==m.uid);
+   if(item!=null&&(item.state=="active"||item.state=="pausing"||item.state=="done"))
+    Process.Start(new ProcessStartInfo("explorer.exe",item.ExplorerArguments()){UseShellExecute=false});
+   return;
+  }
   if(m.uid==""&&m.keys.Length==0&&m.cmd!="pause"&&m.cmd!="start")return;
-  if(m.cmd=="again"||m.cmd=="copyLink"){
+  if(m.cmd=="again"||m.cmd=="copyLink"||m.cmd=="resave"){
    var job=jobs.First(x=>x.uid==m.uid);
    string code=Vault.Read(job.secret);
    if(m.cmd=="copyLink"){Clipboard.SetText(new Share{Id=job.share,Code=code}.BrowserUrl());Toast("已複製分享連結"+(code==""?"":"與提取碼"));return;}
+   if(m.cmd=="resave"&&job.direct){Add(new Share{Id=job.share,Code=code}.BrowserUrl());return;}
+   if(job.direct||m.cmd=="resave")return;
    if(job.state!="done"||!Destination()||!Auth())return;
    if(!job.clean&&job.remote=="")throw new IOException("請重新加入分享。");
-   var copy=new Job{created=DateTime.UtcNow.Ticks,direct=job.direct,share=job.share,secret=job.secret,source=job.source,fid=job.fid,dir=job.clean?"/PanPocket/"+Guid.NewGuid().ToString("N"):job.dir,remote=job.clean?"":job.remote,cloudid=job.clean?"":job.cloudid,root=Engine.EncodeDestination(dest),rel=job.source,size=job.size,order=jobs.Max(x=>x.order)+1,stamp=job.stamp,digest=job.digest,title=job.title,batch=Guid.NewGuid().ToString("N")};
+   var copy=new Job{created=DateTime.UtcNow.Ticks,share=job.share,secret=job.secret,source=job.source,fid=job.fid,dir=job.clean?"/PanPocket/"+Guid.NewGuid().ToString("N"):job.dir,remote=job.clean?"":job.remote,cloudid=job.clean?"":job.cloudid,root=Engine.EncodeDestination(dest),rel=job.source,size=job.size,order=jobs.Max(x=>x.order)+1,stamp=job.stamp,digest=job.digest,title=job.title,batch=Guid.NewGuid().ToString("N")};
    string family=Plan.Family(copy.rel);
    if(family!=""){
     string folder=family+" (2)";
@@ -773,13 +778,12 @@ class Pocket:Form{
   if(m.cmd=="remove"&&group.Any(j=>running.ContainsKey(j.uid))){Toast("請先暫停所選任務再移除。");return;}
   db.Batch(()=>{foreach(var j in group){
    if(m.cmd=="pause"){resumeLater.Remove(j);Pause(j);if(j.state=="paused"){j.detail="";Save(j);}}
-   else if(m.cmd=="start"&&(j.state=="paused"||j.state=="error")){j.state="queued";j.detail="";Save(j);}
+   else if(m.cmd=="start"&&!j.direct&&(j.state=="paused"||j.state=="error")){j.state="queued";j.detail="";Save(j);}
    else if(m.cmd=="front"&&j.state=="queued"){jobs.Remove(j);j.order=jobs.Min(x=>(long?)x.order)??1;j.order--;jobs.Insert(0,j);Save(j);}
    else if(m.cmd=="remove"&&!running.ContainsKey(j.uid)){db.Drop("task"+j.uid);jobs.Remove(j);}
-   else if(m.cmd=="open"||m.cmd=="show"){
+   else if(m.cmd=="open"){
     string f=j.Target();if(!File.Exists(f))throw new IOException("找不到此檔案。");
-    if(m.cmd=="show")Process.Start("explorer.exe","/select,\""+f+"\"");
-    else if(Regex.IsMatch(f,@"\.(pdf|txt|jpg|png|jpeg|webp|mp4|mkv|avi|mp3|flac|wav|epub)$",RegexOptions.IgnoreCase))Process.Start(new ProcessStartInfo(f){UseShellExecute=true});
+    if(Regex.IsMatch(f,@"\.(pdf|txt|jpg|png|jpeg|webp|mp4|mkv|avi|mp3|flac|wav|epub)$",RegexOptions.IgnoreCase))Process.Start(new ProcessStartInfo(f){UseShellExecute=true});
     else Process.Start("explorer.exe","/select,\""+f+"\"");
    }
   }});
@@ -804,7 +808,7 @@ class Pocket:Form{
     case "copyPath":if(dest!=""){Clipboard.SetText(dest);Toast("已複製完整路徑");}break;
     case "chrome":Chrome(m.id,m.code);break;
     case "rename":case "relocate":case "duplicate":case "trash":await Edit(m);break;
-    case "browse":case "mkdir":case "saveall":case "list":case "expand":await Cloud(m);break;
+    case "browse":case "mkdir":case "saveall":case "expand":await Cloud(m);break;
     case "pin":if(!Auth())return;places.pins=places.pins.Contains(m.dir)?places.pins.Where(v=>v!=m.dir).ToArray():new[]{m.dir}.Concat(places.pins).ToArray();PlacesChanged();break;
     case "default":if(!Auth())return;places.cloud=m.dir;PlacesChanged();break;
     case "cancel":if(scanning!=null)scanning.Pause();catalog=null;break;
@@ -818,7 +822,7 @@ class Pocket:Form{
     case "project":Process.Start(new ProcessStartInfo(Repo+(m.id=="issues"?"/issues":m.id=="releases"?"/releases":"")){UseShellExecute=true});break;
     case "save":try{SaveOptions(m);}catch(Exception x){Journal.Fault("save settings",x);Send("saveFailed","無法儲存，請確認路徑可寫入及開機啟動權限。");}break;
     case "moveQueue":
-    case "again":case "copyLink":case "pause":case "start":case "front":case "remove":case "open":case "show":ControlJobs(m);break;
+    case "again":case "resave":case "copyLink":case "pause":case "start":case "front":case "remove":case "open":case "show":ControlJobs(m);break;
    }
   }catch(Exception e){Error(e);}
  }

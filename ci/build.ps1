@@ -41,7 +41,7 @@ try {
 } finally { Pop-Location }
 $hash = (Get-FileHash BaiduPCS-Go.exe).Hash.ToLowerInvariant()
 Write-Host "Rebuilt engine SHA-256 $hash"
-CheckDigest 'BaiduPCS-Go.exe' '452c053a6c1732e64ffce33e7f599d0dca5275a04595d6a89bbefe7ef7c9329f'
+CheckDigest 'BaiduPCS-Go.exe' '06c945fc1a0f7d02ea0b6fc383e73916933480ff3fb9ddd24fe87141055418cc'
 cmd /d /c "call Source\build.cmd"
 CheckDigest 'BaiduPCS-Go.exe' $hash
 ./ci/test-download.ps1
