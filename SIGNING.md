@@ -1,6 +1,6 @@
 # Code signing policy
 
-The original PanPocket 1.6.0 RC1 ZIP is **unsigned**. No SignPath certificate has been issued to this project. Only a release that explicitly identifies a verified signed executable should be treated as signed.
+The original PanPocket 1.6.0 RC1 ZIP is **unsigned**. The Foundation retains ownership of its certificate. Only a release that explicitly identifies a verified signed executable should be treated as signed.
 
 ## Scope and responsibility
 

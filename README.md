@@ -32,7 +32,7 @@ Windows 10 / 11 x64 的百度網盤下載工具。貼上分享文字或 QR Code 
 
 ## 從原始碼建置
 
-下載上方測試包並驗證 SHA-256，將 ZIP 內的 DLL、dwebp.exe 和 BaiduPCS-Go.exe 放到本儲存庫根目錄。安裝 .NET Framework 4.8 Developer Pack 後執行 `Source\build.cmd`。自行重建引擎請依照下列建置說明更新對應雜湊。
+下載上方測試包並驗證 SHA-256，將 ZIP 內的 DLL、dwebp.exe 和 BaiduPCS-Go.exe 放到本儲存庫根目錄。安裝 Visual Studio 2022 Build Tools（.NET 桌面建置工具）與 .NET Framework 4.8 Developer Pack 後執行 `Source\build.cmd`。自行重建引擎請依照下列建置說明更新對應雜湊。
 
 ## 功能與說明
 

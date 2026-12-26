@@ -41,10 +41,7 @@ try {
 } finally { Pop-Location }
 $hash = (Get-FileHash BaiduPCS-Go.exe).Hash.ToLowerInvariant()
 Write-Host "Rebuilt engine SHA-256 $hash"
-$source = [IO.File]::ReadAllText("$root/Source/App.cs")
-$old = '5896e5eec18bbdad0c0de56692ccfe80fe05e9106b370f2f98479bccd2daf6b5'
-if ([regex]::Matches($source,$old).Count -ne 2) { throw 'Review engine pins before building' }
-[IO.File]::WriteAllText("$root/Source/App.cs",$source.Replace($old,$hash),[Text.UTF8Encoding]::new($true))
+CheckDigest 'BaiduPCS-Go.exe' '5896e5eec18bbdad0c0de56692ccfe80fe05e9106b370f2f98479bccd2daf6b5'
 cmd /d /c "call Source\build.cmd"
 CheckDigest 'BaiduPCS-Go.exe' $hash
 $info = (Get-Item PanPocket.exe).VersionInfo
