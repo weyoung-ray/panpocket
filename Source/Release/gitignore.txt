@@ -1,0 +1,12 @@
+Data/
+*.partial
+*.ppstate*
+*.bak*
+*.log
+*.sqlite*
+*.zip
+*.pdb
+*.tmp
+.vs/
+bin/
+obj/

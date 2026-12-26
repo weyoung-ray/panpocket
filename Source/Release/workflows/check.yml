@@ -1,0 +1,35 @@
+name: Windows portable checks
+on: [workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.4'
+          cache: false
+      - name: Test engine overlay
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP engine
+          git clone --depth 1 --branch v4.0.2 https://github.com/qjfoidnh/BaiduPCS-Go.git $target
+          if ($LASTEXITCODE) { exit 1 }
+          Copy-Item Source/Engine/* $target -Recurse -Force
+          Push-Location $target
+          go test -count=1 ./cmd/pocket
+          if ($LASTEXITCODE) { exit 1 }
+          Pop-Location
+      - name: Build and check
+        shell: cmd
+        run: call Source\build.cmd
+      - name: Package clean portable directory
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP portable
+          New-Item -ItemType Directory $stage
+          Copy-Item -Path PanPocket.exe,BaiduPCS-Go.exe,dwebp.exe,*.dll,README*,CHANGELOG.md,Licenses,Source -Destination $stage -Recurse
+          Compress-Archive -Path "$stage/*" -DestinationPath PanPocket-1.6.0-RC1.zip
+          Get-FileHash PanPocket-1.6.0-RC1.zip

@@ -1,0 +1,15 @@
+# PanPocket 1.6.0 RC1
+
+**[Download for Windows x64 · Portable build](https://github.com/weyoung-ray/panpocket/raw/main/dist/PanPocket-1.6.0-RC1.zip)**
+
+Portable Baidu Netdisk download manager for 64-bit Windows 10 and 11. Requires .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. The main interface supports Traditional and Simplified Chinese.
+
+1. Extract the full archive to a writable folder and run PanPocket.exe.
+2. Sign in to Baidu and choose a local directory. Paste a share URL or a QR screenshot with Ctrl + V. You can also browse your existing drive.
+3. A share is saved in full to your chosen cloud folder. Select files for local download and review the comparison. Reuse the original folder to resume valid checkpoints.
+4. Conflicting archive parts are grouped in a separate folder by default. Repair mode backs up conflicting files before replacing them.
+5. Closing the window keeps transfers running. Exit from the tray before upgrading. Back up the old folder and overlay the complete archive. Keep Data, .partial and .ppstate files and use the same Windows and Baidu accounts.
+
+If the session has expired, authenticate again. For support, include the version, display scaling, steps and a redacted diagnostic log. Share only the clean archive.
+
+[Build](Source/Engine/BUILD.txt) · [Third-party notices](Licenses)

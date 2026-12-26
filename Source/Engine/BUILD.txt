@@ -1,0 +1,17 @@
+﻿PanPocket 1.6.0 RC1  |  Engine source overlay
+
+Apply these files to https://github.com/qjfoidnh/BaiduPCS-Go/tree/v4.0.2
+The added cmd/pocket package supplies the job protocol, selection and resumable transfers.
+The module dependency list is reduced. requester/http_client.go enables TLS certificate validation.
+Run from the upstream module root, using Go 1.24.4 and Windows x64.
+
+  go test ./cmd/pocket
+  set GOOS=windows
+  set GOARCH=amd64
+  set CGO_ENABLED=0
+  go build -buildvcs=false -trimpath -ldflags="-s -w" -o BaiduPCS-Go.exe ./cmd/pocket
+
+Put this binary next to PanPocket.exe. If the binary hash has changed, update both
+BaiduPCS-Go.exe SHA-256 constants in Source/App.cs before running Source/build.cmd.
+The desktop app requires .NET Framework 4.8 Developer Pack to rebuild.
+The embedded UI is Source/ui.html. The executable uses Source/Pocket.ico.

@@ -1,0 +1,713 @@
+<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="only light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline'">
+<title>PanPocket · 1.6.0 RC1</title>
+<style>
+:root{color-scheme:only light;--ink:#1d1d1f;--sub:#535861;--line:#e2e4e9;--blue:#005ec4;--tint:#e4efff;--gray:#f5f5f7}
+*{box-sizing:border-box}html,body,main,article,section,.row,dialog{background:#fff;color:var(--ink)}
+body{margin:0;font:15px/1.48 "Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,"Microsoft JhengHei UI","Noto Sans CJK TC",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}button{border:0;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:550;border-radius:10px;background:transparent;min-height:34px;padding:5px 11px}
+button:hover{background:#e9edf4}button:active{transform:scale(.98)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7bb7ff;outline-offset:1px}
+button:disabled{cursor:default;color:#585c63;background:#edeef1}button.blue{background:var(--blue);color:white;padding:8px 17px}button.blue:hover{background:#004ca4}button.plain,select{background:var(--gray);border:1px solid var(--line)}button.link{color:var(--blue)}svg{display:block;width:19px;height:19px;flex:none}
+.flex,header,footer,nav,.tool,.brand,.bottom,.file{display:flex;align-items:center;gap:10px}.fill{flex:1;min-width:0}h1,h2,p{margin:0}h1{font-size:27px;letter-spacing:-.7px;line-height:1.3}h2{font-size:21px;letter-spacing:-.25px}small,.dim{color:var(--sub);font-weight:450}small{font-size:13px}.num{font-family:"Segoe UI Variable Text","Segoe UI",Arial,sans-serif}
+#app{height:100dvh;display:flex;min-height:450px}aside{display:flex;flex-direction:column;width:215px;flex-shrink:0;background:linear-gradient(165deg,#edf3fa,#f4f5f9 55%,#f0f3f7);padding:27px 15px 16px;border-right:1px solid #d7dce3;overflow:auto}
+.brand{margin:0 8px 31px;font-size:21px;letter-spacing:-.6px;font-weight:700}.brand svg{width:35px;height:35px}.label{font-size:13px;color:var(--sub);margin:20px 12px 8px;font-weight:600}
+aside button{justify-content:flex-start;gap:11px;padding:0 12px;height:41px;font-size:15px;margin:2px 0;flex-shrink:0}aside button svg{color:var(--blue);width:20px;height:20px}aside button.on{background:#dbe7f8;color:#004f9f;font-weight:650}aside button b{margin-left:auto;font-size:13px;font-weight:600}aside hr{border:none;border-top:1px solid #d5dce4;width:100%;margin:17px 0 14px}.person{padding:0 7px;gap:9px;line-height:1.45}.person small{display:block}.person strong{font-size:14px}.circle{border-radius:50%;display:grid;place-items:center;width:34px;height:34px;background:#fff;color:var(--blue);border:1px solid #dce2ea}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#138048;margin-right:6px}
+main{display:flex;flex-direction:column;flex:1;min-width:0;padding:0 32px}header{padding:28px 0 21px;gap:14px}.search{display:flex;align-items:center;gap:7px;padding:0 11px;height:37px;background:#f3f4f6;border-radius:10px;color:var(--sub);width:clamp(155px,18vw,245px)}.search svg{width:17px}.search input{background:none;width:100%;min-width:0;font-size:14px;border:0;color:var(--ink);outline:none}.search:focus-within{box-shadow:0 0 0 2px #88bfff}input::placeholder{color:#5a626e}
+.tool{margin-bottom:17px;flex-wrap:wrap;gap:6px}nav{background:#eeeff2;padding:3px;border-radius:10px;gap:2px;flex-wrap:wrap}nav button{font-size:14px;min-height:30px;padding:3px 12px;border-radius:8px;gap:6px}nav .on{background:#fff;box-shadow:0 1px 4px #14295424;color:#16181e}nav small{font-size:12px}
+article{flex:1;overflow:auto;min-height:0}.grid{display:grid;align-items:center;gap:15px;padding:0 12px;grid-template-columns:minmax(223px,1.35fr) minmax(155px,1fr) 105px 95px 74px}.grid.cloud{grid-template-columns:26px minmax(224px,1fr) 120px 155px 48px}
+.head{height:36px;border-block:1px solid var(--line);position:sticky;top:0;z-index:1;background:#fff;color:var(--sub);font-size:13px;font-weight:550}
+.row{min-height:clamp(62px,8.15vh,74px);border-bottom:1px solid #e7e8eb}.row:hover{background:#f7f9fc}.file{gap:13px;min-width:0}.file>svg{width:34px;height:39px}.name{font-weight:600;letter-spacing:.02px}.clip{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}.file small{display:block;margin-top:2px}
+.row .flex{gap:5px}.end{justify-content:flex-end;text-align:right}.mono{font-size:14px}.status{font-size:14px;font-weight:550}.active{color:var(--blue)}.progress{margin-top:7px;height:6px;background:#e4e7eb;border-radius:4px;overflow:hidden}.progress i{background:#0675e9;height:100%;display:block;border-radius:4px}.progress.off i{background:#737982}.round{padding:0;width:33px;height:33px;min-height:33px;border-radius:50%;color:var(--blue)}.round svg{width:22px;height:22px}.round.alt{color:#454b55}.row.selected{background:#eef5ff}.row.cloud{min-height:56px;cursor:pointer}.cloud input{width:17px;height:17px;accent-color:var(--blue);cursor:pointer}.cloud .file svg{width:28px;height:33px}.cloud .file button{padding:0;color:#134e92;font-size:15px}.crumb{gap:2px}.crumb button{padding:4px 7px}.crumb svg{width:15px;color:#697380}.hint{padding:12px 16px;background:#edf5ff;color:#13477e;margin-bottom:12px;font-size:14px;border-radius:11px}.hint button{min-height:29px}
+footer{flex-wrap:wrap;gap:12px;border-top:1px solid #d9dce3;padding:16px 0 18px;justify-content:space-between;font-size:14px}footer .flex{min-width:0}footer svg{color:var(--blue)}.bottom{padding:0 0 13px;color:var(--sub);font-size:12px}.bottom button{font-size:12px;min-height:24px;padding:1px 5px}
+dialog{border:1px solid #dfe4eb;border-radius:21px;padding:25px;width:min(505px,94vw);box-shadow:0 26px 80px #09152a36}dialog::backdrop{background:#111b2e55;backdrop-filter:blur(4px)}dialog p{margin:10px 0 17px;font-size:14px;color:var(--sub)}dialog .card{padding:15px;border-radius:13px;background:var(--gray);margin:16px 0;line-height:1.65}select{width:100%;border-radius:10px;padding:10px;margin:7px 0 11px;background:#fff}dialog .end{margin-top:22px;flex-wrap:wrap}dialog label{font-size:14px;font-weight:600}dialog .file{font-size:15px}.close{margin-left:auto}
+#toast{position:fixed;bottom:42px;left:50%;transform:translateX(-50%);background:#22272f;color:white;padding:11px 18px;border-radius:14px;box-shadow:0 6px 25px #12274224;font-size:14px;pointer-events:none}
+@media(max-width:1120px){aside{width:182px;padding-inline:10px}.brand{font-size:18px}main{padding-inline:20px}.grid{gap:10px;padding-inline:7px;grid-template-columns:minmax(205px,1.4fr) minmax(125px,1fr) 90px 84px 72px}.grid.cloud{grid-template-columns:23px minmax(205px,1fr) 95px 116px 40px}nav button{padding-inline:8px}.tool{gap:4px}.row{min-height:clamp(62px,8vh,68px)}}
+@media(max-width:960px){aside{width:65px;padding:17px 9px}aside button{justify-content:center;padding:0}aside span,aside button b,.person>div:last-child,aside .label{display:none}.brand{margin:0 auto 23px}.grid{font-size:14px}.person{padding:0;justify-content:center}.file{gap:6px}main{padding-inline:14px}h1{font-size:23px}.tool>button{padding-inline:6px}}
+@media(max-width:790px){.grid{grid-template-columns:minmax(185px,1.4fr) minmax(120px,1fr) 86px 70px}.grid:not(.cloud)>:nth-child(4),.grid.cloud>:nth-child(4){display:none}.grid.cloud{grid-template-columns:23px minmax(170px,1fr) 85px 32px}header{padding:18px 0}.tool{margin-bottom:9px}nav button{padding-inline:6px}.search{width:140px}.hide{display:none}}
+@media(max-width:620px){#app{flex-direction:column}aside{flex-direction:row;gap:6px;width:100%;padding:4px 10px;align-items:center;overflow:auto;flex:none}aside button{padding:0 7px;font-size:13px;gap:4px}aside button span{display:inline}aside .brand,aside hr,.person,aside .label,aside .fill,aside button:nth-of-type(n+3),.search,.grid:not(.cloud)>:nth-child(3),.file>svg,.grid.cloud>:nth-child(5){display:none}.grid{grid-template-columns:minmax(0,1.15fr) minmax(82px,.95fr) 64px;padding:0;gap:5px}.grid.cloud{grid-template-columns:20px minmax(0,1fr) 72px}.name,.status,.mono{font-size:13px}footer{padding-block:8px}.bottom{padding:0 0 5px}.row{min-height:61px}.tool{gap:1px}nav{gap:0}nav button{font-size:12px}h1{font-size:20px}header{padding:10px 0}main{padding-inline:11px}.hint{flex-wrap:wrap}}
+html,body,#app,#rows,#top,#tools,#foot,.bottom,.head{background-color:white;color:#1d1d1f}
+#app{height:100vh;min-height:0}html,body{height:100%;overflow:hidden}
+body,button,input,textarea,select{font-family:"Segoe UI Variable Text","Segoe UI","Microsoft JhengHei UI","Microsoft JhengHei","Noto Sans CJK TC",sans-serif}
+body{-webkit-font-smoothing:auto;text-rendering:optimizeLegibility}input,select,textarea{font-size:15px}
+button span{min-width:0;text-overflow:ellipsis;overflow:hidden}
+aside button{width:100%;min-width:0}aside .person{height:auto;text-align:left;white-space:normal;padding:5px 6px}aside .circle{flex:none}
+aside .label{margin-top:21px}aside .flex.fill{min-height:22px}.brand{flex-shrink:0}
+#toast{max-width:88vw;z-index:100;word-break:break-word}
+footer{padding:13px 0 10px}.bottom{padding-bottom:10px}.row>*{min-width:0}.row:hover{background-color:#f7f9fc}.row.selected,.row.selected:hover{background:#e4efff}
+.group{background:#f5f7fa;border-radius:8px;padding:7px 10px;margin-top:6px;gap:6px;flex-wrap:wrap}.group button{min-height:28px;padding:2px 6px}.group .fill{justify-content:flex-start}.group small{font-size:13px}.group .rot{transform:rotate(90deg)}
+#tools{flex:none}.crumb{flex-wrap:nowrap;overflow:auto;white-space:nowrap}.crumb button{max-width:255px;flex:none}.crumb svg{flex:none}.crumb+.tool{margin-top:-7px}.tool .plain{padding:4px 10px}
+.cloud.head button{justify-content:flex-start;min-height:25px;padding:0;font-size:13px;color:#444b54}
+.cloud.row:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.name,.file span{min-width:0}.cloud.row .file button{max-width:calc(100% - 42px)}
+.hint{margin:0 0 10px;overflow-wrap:anywhere}.warn{background:#fff4dc;color:#7a4706}.error{color:#b22018}.notice{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font-size:14px;margin:9px 0;color:#424750}.note{background:#f4f6f9;border-radius:10px;padding:12px;margin:12px 0;color:#383d46;overflow-wrap:anywhere}
+dialog{width:min(560px,96vw);max-height:94vh;padding:22px;overflow:auto}dialog h2{font-size:21px}dialog input:not([type=checkbox]),textarea{width:100%;border:1px solid #c2c7d1;background:#fff;color:#17191c;border-radius:10px;padding:9px 10px}dialog textarea{resize:vertical;min-height:74px}
+dialog .field{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;font-weight:550}
+.field small{display:block}dialog .field input[type=number]{width:98px}input[type=checkbox]{accent-color:var(--blue);width:18px;height:18px;flex:none;cursor:pointer}
+dialog .picker{overflow:auto;max-height:38vh;min-height:75px;border:1px solid var(--line);border-radius:11px;margin-top:12px}
+.picker button,.option{justify-content:flex-start;width:100%;min-height:39px;padding:6px 10px;text-align:left}.picker button svg,.option svg{color:var(--blue)}.option span{white-space:normal;overflow-wrap:anywhere}
+dialog .wrap{flex-wrap:wrap;margin:10px 0}.gap{height:12px}.selectpath{cursor:pointer;border:1px solid #c5cbd6;padding:10px;border-radius:10px;color:#124783;overflow-wrap:anywhere}.empty{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:235px;height:100%;text-align:center;gap:10px}.empty>svg{width:57px;height:57px;color:var(--blue);stroke-width:1.3}.empty h2{font-size:19px}.empty p{font-size:14px;color:var(--sub);max-width:435px}.spin{width:20px;height:20px;border:2px solid #b8d6ff;border-top-color:var(--blue);border-radius:50%;animation:s .75s linear infinite;flex:none}@keyframes s{to{transform:rotate(360deg)}}#foot .local{max-width:52%;min-width:0}#foot .local button{padding:2px 4px;min-height:28px}#foot .local .clip{user-select:text}.bottom button{color:var(--blue)}.op{display:flex;gap:4px;align-items:center}.round{flex:none}.tally{font-size:13px;color:var(--sub)}.em{font-weight:600;color:var(--blue)}.shareCode{max-width:86px;letter-spacing:1px}
+@media(max-width:1120px){nav button{font-size:13px;padding-inline:7px}.tool{gap:3px}.hideWide{display:none}.group{font-size:13px}.cloud.grid{grid-template-columns:22px minmax(155px,1fr) 86px 131px 33px}}
+@media(max-width:960px){.person>div:nth-child(2){display:none}aside .label{display:block;height:1px;background:#d6dce3;color:transparent;margin:12px 0;overflow:hidden;flex-shrink:0}aside .person{padding:0}aside button b{display:none}header{gap:7px}.tool>button{font-size:13px}.group small{font-size:12px}.tally{font-size:12px}}
+@media(max-width:790px){.cloud.grid{grid-template-columns:22px minmax(155px,1fr) 80px 32px}.grid:not(.cloud){grid-template-columns:minmax(168px,1.26fr) minmax(110px,1fr) 82px 70px}.tool{flex-wrap:nowrap;overflow:auto}nav{flex-wrap:nowrap}nav button{font-size:13px;padding-inline:5px;gap:3px}.tool>button{padding-inline:4px}.group .tally{display:none}footer{gap:5px;padding-top:8px}.hideSmall{display:none}.bottom{padding-bottom:5px}}
+@media(max-height:650px){aside{padding-top:13px}.brand{margin-bottom:10px}aside button{height:34px}aside .label{margin-top:8px}header{padding:12px 0}.tool{margin-bottom:10px}.row{min-height:58px}.group{padding-block:4px}footer{padding:7px 0}.bottom{padding-bottom:4px}dialog{padding:14px 19px}dialog .end{margin-top:10px}.hint{padding:7px 11px}.picker{max-height:31vh}}
+@media(max-width:620px){aside button{width:auto;flex:none}aside .label{display:none}.grid:not(.cloud){grid-template-columns:minmax(0,1.15fr) minmax(76px,.8fr) 65px}#foot .local{max-width:70%}.cloud.grid{grid-template-columns:22px minmax(120px,1fr) 80px}.bottom{font-size:11px}}
+
+#foot .monitor{color:#075abb;cursor:pointer;gap:6px;padding:5px;flex:none}#foot .monitor:hover{background:#edf5ff}
+dialog .field select{width:132px;flex:none;font:inherit;color:#14335a;border:1px solid #bfc9d8;border-radius:8px;padding:5px 9px;background:white}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:13px;background:#f1f5fa;padding:13px 5px;margin:15px 0}
+.tiles>div{text-align:center}.tiles b{display:block;color:#103255;margin-top:4px;font-size:16px}.tiles>div:last-child b{color:#005abd}
+.checks{font-size:14px;line-height:1.8;color:#253b55;margin:0 0 16px}summary{cursor:pointer}.checks section,.stream{max-height:25vh;overflow:auto}
+.checks section div{display:flex;gap:12px;justify-content:space-between;padding:5px 0;border-bottom:1px solid #e5e9ef}.checks b{flex:none;font-size:13px}
+.folderpick{background:#f4f6fa}.chart{display:block;width:99%;height:auto;margin:8px auto 14px}.perfLine{text-align:center;font-size:14px;color:#43546a}
+.stream{margin-bottom:16px}.stream>div{margin:8px 0}.stream small,.stream b{display:block}.stream b{font-size:14px}
+dialog .field{min-height:42px}dialog small{color:#45546b}dialog .end{flex-wrap:wrap}
+dialog:has(#profile){padding-block:16px 0}
+dialog:has(#profile)>.end{position:sticky;bottom:0;background:#fff;border-top:1px solid #dfe4eb;padding:12px 0 16px;z-index:2}
+dialog:has(#profile) .field{min-height:36px;padding-block:5px}
+dialog:has(#profile) .option{white-space:normal;overflow-wrap:anywhere}
+dialog:has(#profile) p{font-size:13px;margin:8px 0 12px}
+@media(max-height:650px){dialog:has(#profile)>.end{padding-block:7px}}
+.cloud.grid{grid-template-columns:24px minmax(145px,1fr) 105px 134px 78px}
+.grid.cloud .cloudOps{display:flex;align-items:center;justify-content:flex-end;gap:2px}
+.cloudOps .round{height:32px;width:34px;min-width:30px;color:#065dc5}
+.cloudOps .round:last-child{color:#43546a}
+.cloudOps .round:hover{background:#e3edfa;color:#0056b8}
+.editItems{overflow:auto;max-height:min(28vh,216px);margin:12px 0;background:#f4f7fb;border-radius:12px;padding:0 14px}
+.editItems>div{display:flex;gap:10px;align-items:center;padding:12px 0;line-height:1.5}
+.editItems>div+div{border-top:1px solid #dce2ea}
+.editItems svg{width:24px;height:28px;flex:none}
+.editItems span{flex:1;overflow-wrap:anywhere;font-size:15px;font-weight:600}
+.editItems small{flex:none}
+.editPath{font-size:14px;line-height:1.5;color:#445571;margin:12px 0;overflow-wrap:anywhere}
+.editOps>.option{padding:12px 14px;gap:13px;font-size:15px}
+.editOps>.option:hover{background:#edf4ff}
+dialog .option.dangerLink,dialog .option.dangerLink svg{color:#bb2421}
+.editOps>.option.dangerLink:hover{background:#fff0ef}
+button.removeCloud{background:#bf2621;color:white}button.removeCloud:hover{background:#a11616}
+dialog #leaf{width:100%;margin-top:8px}
+dialog .picker .option{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:960px){.cloud.grid{grid-template-columns:22px minmax(142px,1fr) 83px 105px 68px}#foot .selInfo{display:none}#foot button{padding-inline:7px}}
+@media(max-width:790px){.cloud.grid{grid-template-columns:22px minmax(140px,1fr) 79px 66px}.cloud.grid>:nth-child(4){display:none}}
+@media(max-width:620px){.cloud.grid{grid-template-columns:21px minmax(90px,1fr) 65px}.grid.cloud>:nth-child(3){display:none}#foot{flex-wrap:wrap}}
+.welcome{margin:clamp(14px,5vh,64px) auto 18px;width:min(100%,552px);padding:0 8px}
+.welcomeTitle,.appAbout{display:flex;align-items:center;gap:16px;margin:14px 0 24px}
+.welcomeTitle svg,.appAbout svg{width:56px;height:56px;flex:none}
+.welcome h2,.appAbout b{font-size:25px;letter-spacing:-.6px;line-height:1.35;margin:0}
+.welcome small,.appAbout small,.settingPane small{display:block;color:#48576d;margin:4px 0;font-size:14px;line-height:1.5}
+.setup{border:1px solid #dbe3ef;box-shadow:0 6px 20px #11284809;border-radius:18px;padding:0 18px}
+.setupLine{padding:18px 0;gap:16px}
+.setupLine+.setupLine{border-top:1px solid #e4e8ef}
+.setupLine i{background:#eaf3ff;border-radius:50%;color:#005fc2;width:31px;height:31px;display:grid;place-items:center;font-style:normal;font-weight:650;flex:none}
+.setupLine .passed{background:#d9f7e8;color:#006e45}
+.shortcuts{justify-content:center;margin:18px auto}
+.sections{display:flex;padding:3px;gap:2px;border-radius:11px;background:#ebeff5;margin:18px 0 14px}
+.sections button{flex:1;padding:6px;justify-content:center;font-size:14px;color:#354055;border-radius:9px}
+.sections .picked{box-shadow:0 1px 4px #0002;background:#fff;color:#005bb7;font-weight:650}
+.settingPane{min-height:min(264px,42vh)}
+.settingPane .field{gap:10px;min-height:44px;margin:2px 0;display:flex;align-items:center;border-bottom:1px solid #edf0f3}
+.settingPane p{font-size:14px;line-height:1.6}
+.settingPane .modeNote{font-size:13px}
+.folderpick{white-space:normal;overflow-wrap:anywhere;text-align:left;background:#f2f6fb}
+.settingPane input[type=number]{width:116px}
+dialog:has(.sections)>.end{position:sticky;bottom:-1px;background:white;padding:12px 0;border-top:1px solid #e4e8ef}
+.popMenu{position:fixed;z-index:10;width:min(245px,95vw);max-height:95vh;overflow:auto;border:1px solid #cdd6e3;border-radius:15px;padding:6px;background:white;box-shadow:0 10px 34px #11274630}
+.popMenu small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;padding:9px 10px 12px;border-bottom:1px solid #dde5ef;margin-bottom:4px}
+.popMenu .option{justify-content:flex-start;display:flex;width:100%;text-align:left;gap:11px;padding:9px 12px;font-size:14px}
+.popMenu .option:hover,.popMenu .option:focus-visible{background:#e5f1ff;color:#0056bd}
+.popMenu .dangerLink,.queueBar .dangerLink{color:#bc211f}
+.queueBar{flex-wrap:wrap;gap:8px;padding:4px 0 8px;font-size:14px}
+.queueBar select,.queueBar button{height:32px;padding:4px 9px;font-size:14px}
+[data-job] input,.queueBar input{width:17px;height:17px;accent-color:#0065d1;flex:none}
+[data-job][draggable=true]{cursor:grab}
+[data-job]:has(input:checked){background:#eaf3ff}
+@media(max-height:650px),(max-width:800px){.setupLine{padding:9px 0;gap:8px}.welcome{margin:4px auto}.welcomeTitle{margin:6px 0 14px}.welcome h2{font-size:22px}.welcome small{font-size:13px}.shortcuts{margin:6px 0}.sections{margin:6px 0}}
+.queueBar #sortJobs{width:auto;min-width:130px;max-width:180px}
+.queueBar{padding-bottom:5px}
+.queueBar input{margin-inline:10px 2px}
+@media(max-height:500px){.welcomeTitle{margin-block:2px 6px}.welcomeTitle svg{width:40px;height:40px}.setupLine{padding:6px 0}.setupLine small{margin-block:1px}.shortcuts button{height:29px}}
+</style>
+<div id=app><aside id=side></aside><main><header id=top></header><div id=tools></div><article id=rows></article><footer id=foot></footer><div class=bottom><span id=summary class="fill clip"></span><button onclick="send('copy')">複製紀錄</button><button onclick="settings()">設定</button></div></main></div><dialog id=modal></dialog><div id=toast role=status hidden></div>
+<script>
+const $=s=>document.getElementById(s),D=document,ico=(id)=>'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="'+icons[id]+'"/></svg>',icons={
+cloud:'M6 18h13a4 4 0 1 0-1.5-7.8A6.4 6.4 0 0 0 5 10a4 4 0 0 0 1 8Z',down:'M12 5v10m-4-4 4 4 4-4M3 15v4h18v-4',queue:'M12 3v12m-4-4 4 4 4-4M2 15v4q0 2 2 2h16q2 0 2-2v-4',search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0m-2 6 6 6',plus:'M12 4v16M4 12h16',pause:'M21.6 12a9.6 9.6 0 1 1-19.2 0 9.6 9.6 0 1 1 19.2 0M10 8.5v7m4-7v7',play:'M21.6 12a9.6 9.6 0 1 1-19.2 0 9.6 9.6 0 1 1 19.2 0M10 8l6 4-6 4Z',more:'M5 12h.8m5.8 0h.8m5.8 0h.8',folder:'M2 7q0-2 2-2h5l2 2h9q2 0 2 2v8q0 2-2 2H4q-2 0-2-2ZM3 10h18',log:'M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h4',settings:'M3 6h4m5 0h9M3 12h11m5 0h2M3 18h4m5 0h9M12 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m7 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m-7 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 20a8 6 0 0 1 16 0',next:'M9 6l6 6-6 6',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',check:'M4 12l5 5L20 6',x:'M6 6l12 12M6 18 18 6',up:'M12 20V5M6 11l6-6 6 6M5 2h14',speed:'M3 17a10 10 0 1 1 18 0M12 15l5-6M5 13h1m5-6h1'}
+const logo='<svg viewBox="0 0 40 40"><defs><linearGradient id="blue" x2=".2" y2="1"><stop stop-color="#44baff"/><stop offset="1" stop-color="#0055d6"/></linearGradient></defs><rect x="1" y="1" width="38" height="38" rx="11" fill="url(#blue)"/><path d="M8 19l12 7 12-7v8q0 2-2 3l-8 4q-2 1-4 0l-8-4q-2-1-2-3z" fill="#cdeeff"/><path d="M20 7v13m-5-5 5 5 5-5" fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+function doc(kind){return '<svg viewBox="0 0 34 40">'+(kind=='dir'?'<path fill="#2495e8" d="M1 11q0-3 3-3h9l4 4h13q3 0 3 3v16H1Z"/><rect x="1" y="15" width="32" height="19" fill="#5fc4ff" rx="3"/>':'<path fill="#fff" stroke="#a5afc1" d="M5 2h15l10 10v23q0 3-3 3H6q-3 0-3-3V5q0-3 2-3Z"/><path d="M20 2v8q0 2 2 2h8" fill="#e7ecf5" stroke="#a5afc1"/><path d="M11 9h5m-3 3h5m-7 3h5m-3 3h5" stroke="#6c7f96" stroke-width="2"/><rect x="4" y="21" width="29" height="14" rx="4" fill="'+(kind=='EXE'?'#3566bc':'#965816')+'"/><text fill="white" font-size="9.5" font-family="Arial" font-weight="bold" text-anchor="middle" x="18" y="31">'+kind+'</text>')+'</svg>'}
+const btn=(name,icon,fn,cls='')=>'<button class="'+cls+'" title="'+name+'" onclick="'+fn+'">'+(icon?ico(icon):'')+'<span>'+name+'</span></button>',round=(n,i,f,alt='')=>'<button class="round '+alt+'" title="'+n+'" aria-label="'+n+'" onclick="'+f+'">'+ico(i)+'</button>',gb=v=>v<1?Math.round(v*1024)+' MB':+v.toFixed(2)+' GB'
+const port=window.chrome?.webview,modal=$('modal'),pop=$('toast')
+function send(cmd,p={}){port?.postMessage({cmd,...p})}
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+Object.assign(icons,{back:'M15 6l-6 6 6 6',reload:'M4 11a8 8 0 1 1 2 7M4 5v6h6',star:'M12 2l3 7 7 .5-5.3 5 1.6 7-6.3-3.7-6.3 3.7 1.6-7-5.3-5L9 9Z',pin:'M12 3v18M3 12h18',copy:'M8 8h12v13H8zM4 16H3V3h12v1',pic:'M2 5h20v15H2zM3 17l6-6 4 4 4-3 5 5M16 9h1'})
+const labels={all:'全部',active:'下載中',queued:'等待中',paused:'已暫停',done:'已完成',error:'失敗'}
+let tab=0,filter='all',jobs=[],loc={path:'',free:-1},prefs={},acct='尚未登入',places={cloud:'/PanPocket',pins:[],recent:[]},quota=null
+let dir='/',nodes=[],query='',sel=new Set(),last=null,sortKey='Rel',asc=true,back=[],forward=[],kind='所有類型',loading=false,pending=null,tip='',timer,mode='',links=[],idx=0,collapsed=new Set(),press=false,dirty=false,shown=[],ordered=[],dl=null,pick={},fresh=false
+const state=j=>j.state=='pausing'?'active':j.state, base=s=>s.split('/').filter(Boolean).pop()||'我的網盤', join=(d,n)=>(d=='/'?'':d)+'/'+n,parentDir=s=>s.slice(0,s.lastIndexOf('/'))||'/'
+function fmt(x){let i=0;x=Math.max(0,Number(x)||0);while(x>=1024&&i<5){i++;x/=1024}return +x.toFixed(2)+' '+['B','KB','MB','GB','TB','PB'][i]}
+const sum=(a,k)=>a.reduce((s,j)=>s+(+j[k]||0),0)
+function duration(j){if(!j.speed)return '—';let t=Math.max(0,Math.ceil((j.size-j.bytes)/j.speed));return t>=3600?Math.floor(t/3600)+' 時 '+Math.floor(t%3600/60)+' 分':t>=60?Math.floor(t/60)+' 分 '+t%60+' 秒':t+' 秒'}
+function ext(n){let m=n.match(/\.([0-9a-z]{1,4})$/i);return m?m[1].toUpperCase():'FILE'}
+function toast(t){clearTimeout(timer);(modal.open?modal:D.body).append(pop);pop.hidden=false;pop.textContent=t;timer=setTimeout(()=>pop.hidden=true,3800)}
+function closeM(){hideMenu();mode='';pop.hidden=true;D.body.append(pop);modal.close()}
+function dialog(k,title,html,buttons='',lock=false){
+ mode=k;D.body.append(pop);pop.hidden=true
+ modal.innerHTML='<div class=flex><h2 class=fill>'+esc(title)+'</h2>'+(lock?'':round('關閉','x','closeM()','alt'))+'</div>'+html+(buttons?'<div class="flex end">'+buttons+'</div>':'')
+ if(!modal.open)modal.showModal();modal.scrollTop=0
+}
+modal.oncancel=e=>{e.preventDefault();if(mode!='busy'&&mode!='adding'&&mode!='analysis')closeM()}
+function wait(title,cancel=true){dialog('busy',title,'<div class="flex note"><i class=spin></i><span id=busyText>正在連線至百度網盤…</span></div>',cancel?btn('取消','',"send('cancel')",'plain'):'',true)}
+function api(cmd,args){return new Promise((resolve,reject)=>{
+ if(pending){reject(Error('網盤仍在處理上一個要求。'));return}
+ pending=r=>{pending=null;r.ok?resolve(r):reject(Error(r.error))};send(cmd,args)
+})}
+function fail(t,e,again=''){dialog('error',t,'<div class="notice note">'+esc(e.message||e)+'</div>',btn('複製紀錄','copy',"send('copy')",'link')+(again?btn('返回','',again,'blue'):btn('關閉','','closeM()','plain')))}
+function side(){
+ let y=$('side').scrollTop
+ $('side').innerHTML='<div class=brand>'+logo+'<span>PanPocket</span></div>'+btn('我的網盤','cloud',"browse(currentPath(),'stay')",tab?'on':'')+btn('下載管理','queue','downloads()',tab?'':'on').replace('</button>','<b id=running>'+jobs.filter(j=>state(j)=='active').length+'</b></button>')+'<div class=label>常用位置</div>'+btn('最近轉存','clock','recent()')+places.pins.map((d,i)=>btn(esc(base(d)),'folder','browse(places.pins['+i+'])')).join('')+'<div class="flex fill"></div>'+btn('執行紀錄','log',"send('logs')")+btn('設定','settings','settings()')+'<hr><button title="'+esc(acct)+'" class="person flex" onclick="account()"><div class=circle>'+ico('user')+'</div><div><strong>百度網盤</strong><small>'+(acct=='已登入百度'?'<i class=dot></i>已登入':esc(acct))+'</small></div></button>'
+ $('side').scrollTop=y
+}
+function head(){
+ side()
+ $('top').innerHTML='<h1 class=fill>'+(tab?'我的網盤':'下載管理')+'</h1><label class=search>'+ico('search')+'<input id=q type=search placeholder="'+(tab?'搜尋此資料夾':'搜尋下載項目')+'" oninput="query=this.value;last=null;pageN=0;taskPage=0;paint()"></label>'+btn(links.length?'待轉存 ('+links.length+')':'新增分享','plus','newShare()','blue')
+ $('q').value=query
+}
+function account(){if(acct=='確認登入中')return toast('正在確認登入狀態，請稍候。');if(acct!='已登入百度')return send('login')
+ dialog('account','百度網盤','<p>'+esc(acct)+'</p>'+(quota?'<div class=note>已用 '+fmt(quota.used)+' / '+fmt(quota.total)+'</div>':'')+btn('重新驗證','user',"closeM();send('login')",'option')+btn('切換帳號','user','signout(true)','option')+btn('登出','x','signout(false)','option dangerLink'))}
+function downloads(){taskPage=0;tab=0;filter='all';query='';head();paint();$('rows').scrollTop=0}
+function paint(){
+ if(press||dragging){dirty=true;return}
+ dirty=false
+ let pos=$('rows').scrollTop
+ if(tab)cloudRows();else jobRows()
+ $('rows').scrollTop=pos;foot()
+}
+function empty(i,t,p,b=''){return '<div class=empty>'+ico(i)+'<h2>'+esc(t)+'</h2><p>'+esc(p)+'</p>'+b+'</div>'}
+let taskPage=0
+function taskStep(d){taskPage=Math.max(0,taskPage+d);paint();$('rows').scrollTop=0}
+function jobRows(){
+ if(!jobs.length&&(!loc.path||acct!='已登入百度')){$('tools').innerHTML='';$('rows').innerHTML=welcome();return}
+ let counts={all:jobs.length}
+ for(let j of jobs)counts[state(j)]=(counts[state(j)]||0)+1
+ let canPause=counts.active||counts.queued,canStart=counts.paused||counts.error
+ $('tools').innerHTML='<div class=tool><nav>'+Object.entries(labels).filter(([k])=>k!='error'||counts.error||filter=='error').map(([k,n])=>'<button onclick="setFilter(\''+k+'\')" class="'+(filter==k?'on':'')+'">'+n+' <small>'+(counts[k]||0)+'</small></button>').join('')+'</nav><div class=fill></div>'+(canStart?(canPause?round('全部繼續','play',"send('start')"):btn('全部繼續','play',"send('start')",'link')):'')+(canPause?btn('全部暫停','pause',"send('pause')",'link'):'')+'</div>'
+ let a=jobs.filter(j=>(filter=='all'||state(j)==filter)&&matches(j.rel))
+ if(!a.length){filteredJobs=[];$('rows').innerHTML=jobs.length?empty('search','沒有符合的任務','試試其他分類或關鍵字。',btn('顯示全部','','downloads()','link')):empty('cloud','從分享或網盤開始','按 Ctrl + V 貼上百度分享連結或 QR Code 截圖，也可以拖入圖片。','<div class=flex>'+btn('新增分享','plus','newShare()','blue')+btn('瀏覽我的網盤','folder','browse(currentPath())','plain')+'</div>');return}
+ sortedJobs(a);$('tools').innerHTML+=taskBar(a)
+ let pages=Math.ceil(a.length/250)
+ taskPage=Math.min(pages-1,taskPage)
+ let map=new Map()
+ for(let j of a){let g=jobSort?j.uid:j.batch;if(!map.has(g))map.set(g,[]);map.get(g).push(j)}
+ let out=['<div class="grid head"><span>檔案名稱</span><span>下載進度</span><span>速度</span><span>剩餘時間</span><span class=end>操作</span></div>']
+ if(pages>1)out.unshift('<div class=flex>'+btn('上一頁','back','taskStep(-1)')+'<span>'+ (taskPage+1)+' / '+pages+'</span>'+btn('下一頁','next','taskStep(1)')+'</div>')
+ let offset=0
+ for(let [id,arr] of map){
+ let groupStart=offset;offset+=arr.length
+ if(offset<=taskPage*250||groupStart>=(taskPage+1)*250)continue
+ let safe=esc(id),fold=collapsed.has(id)
+ if(arr.length>1&&filter=='all'&&!query){
+ let busy=arr.some(j=>['active','queued'].includes(state(j))),resume=arr.some(j=>['paused','error'].includes(state(j))),total=sum(arr,'size'),pct=total?sum(arr,'bytes')*100/total:0
+ out.push('<div class="group flex"><button class=fill onclick="foldGroup(\''+safe+'\')"><i class="'+(fold?'':'rot')+'">'+ico('next')+'</i><span>'+esc(arr[0].title||'下載項目')+'</span></button><small>'+arr.length+' 個檔案　'+fmt(total)+'　'+(+pct.toFixed(1))+'%</small>'+(resume?round('繼續整批','play',"send('start',{batch:'"+safe+"'})"):'')+(busy?round('暫停整批','pause',"send('pause',{batch:'"+safe+"'})"):'')+'</div>')
+ if(fold)continue
+ }
+ for(let j of arr.slice(Math.max(0,taskPage*250-groupStart),(taskPage+1)*250-groupStart)){
+ let id=esc(j.uid),s=state(j),active=s=='active',act=active?'pause':s=='queued'?'front':s=='done'?'show':'start',pt=s=='done'?100:Math.min(99.9,100*j.bytes/Math.max(1,j.size)),msg=j.detail||labels[s]
+ let op=round(({pause:'暫停',front:'優先下載',show:'顯示於資料夾',start:s=='error'?'重試':'繼續'})[act],({pause:'pause',front:'up',show:'folder',start:s=='error'?'reload':'play'})[act],"action('"+act+"','"+id+"')")
+ out.push('<div class="row grid" data-job="'+id+'" draggable="'+(s=='queued'&&!jobSort)+'"><div class=file title="'+esc(j.rel)+'"><input aria-label="選取任務" type=checkbox '+(selectedJobs.has(j.uid)?'checked':'')+' onchange="this.checked?selectedJobs.add(this.closest(&quot;[data-job]&quot;).dataset.job):selectedJobs.delete(this.closest(&quot;[data-job]&quot;).dataset.job);paint()">'+doc(ext(j.rel))+'<div class="fill clip"><div class="name clip">'+esc(base(j.rel))+'</div><small>'+(s=='done'?fmt(j.size):fmt(j.bytes)+' / '+fmt(j.size))+'</small></div></div><div title="'+esc(msg)+'"><div class="flex status '+(active?'active':s=='error'?'error':'dim')+'"><span class="fill clip">'+esc(msg)+'</span><span class=num>'+Number(pt.toFixed(1))+'%</span></div><div class="progress '+(active||s=='done'?'':'off')+'"><i style="width:'+pt+'%"></i></div></div><div class="mono num">'+(j.speed?rate(j.speed):'—')+'</div><div class=mono>'+duration(j)+'</div><div class="flex end">'+op+round('更多','more',"detail('"+id+"')",'alt')+'</div></div>')
+ }
+ }
+ $('rows').innerHTML=out.join('')
+}
+function matches(n){return n.toLowerCase().includes(query.trim().toLowerCase())}
+function setFilter(k){taskPage=0;filter=k;paint();$('rows').scrollTop=0}
+function foldGroup(id){collapsed.has(id)?collapsed.delete(id):collapsed.add(id);paint()}
+function action(cmd,uid){closeM();send(cmd,{uid})}
+function detail(uid){currentDetail=uid;
+ let j=jobs.find(x=>x.uid===uid);if(!j)return
+ const a=(n,i,k)=>btn(n,i,"action('"+k+"','"+uid+"')",'option')
+ dialog('detail','任務詳情','<div id=detailText class="note notice" data-state="'+j.state+'">'+detailHTML(j)+'</div>'+(j.state=='done'?a('開啟檔案','down','open')+a('顯示於資料夾','folder','show')+(j.available===false?'':a('重新下載為新檔案','reload','again')):state(j)=='active'||j.state=='queued'?a('暫停','pause','pause'):a('繼續下載','play','start'))+(j.link?a('複製分享連結與提取碼','copy','copyLink'):'')+btn('複製執行紀錄','log',"send('copy')",'option')+(state(j)!='active'?btn('移除任務','x',"removeDialog('"+uid+"')",'option error'):''))
+}
+function removeDialog(uid){dialog('remove','移除這筆任務？','<p>保留本機檔案、暫存檔及網盤副本。重選相同網盤檔案與本機位置，仍可接續有效的暫存檔。</p>',btn('取消','','closeM()','plain')+btn('移除任務','',"action('remove','"+uid+"')",'blue'))}
+function foot(){
+ let v=sum(jobs,'speed'),n=jobs.filter(j=>state(j)=='active').length,total=sum(jobs,'size'),active=$('running')
+ if(active)active.textContent=n
+ $('summary').textContent=tab?'顯示 '+shown.length+' / '+nodes.length+' 項'+(quota?'　網盤已用 '+fmt(quota.used)+' / '+fmt(quota.total):''):'PanPocket 1.6.0 RC1　·　'+(jobs.length?fmt(sum(jobs,'bytes'))+' / '+fmt(total)+'　':'')+(loc.free>=0?'可用 '+fmt(loc.free):'')
+ if(!tab)$('foot').innerHTML='<button class="flex monitor" title="下載效能" onclick="performanceView()">'+ico('speed')+'<b class=num>'+rate(v)+'</b><span class="dim hide">　'+n+' 筆下載中</span></button><div class="flex local">'+round('開啟下載位置','folder',"send('folder')")+'<span class="clip mono" title="'+esc(loc.path)+'">'+esc(loc.path||'尚未設定下載位置')+'</span>'+btn(loc.path?'更改':'選擇資料夾','',"send('choose')",'link')+round('複製路徑','copy',"send('copyPath')",'alt')+'</div>'
+ else{
+ let a=nodes.filter(x=>sel.has(x.Fid))
+ $('foot').innerHTML='<div class="flex fill"><b>已選 '+sel.size+' 項</b><span class="dim selInfo">'+(a.some(f=>f.Folder)?'包含資料夾':fmt(sum(a,'Size')))+'</span></div>'+(nodes.length?btn('反選','','invert()','link')+btn('清除','','clearSel()','link'):'')+(sel.size?btn('編輯','more','editMenu()','plain')+btn('下載所選項目','down','requestDownload()','blue'):'<button disabled>下載所選項目</button>')
+ }
+}
+let lastMarked=[],pageN=0
+const types=['所有類型','資料夾','壓縮檔','影片','圖片','文件','其他']
+function filetype(f){if(!f.Folder&&volume(f.Rel))return types[2];let e=ext(f.Rel);return types[f.Folder?1:/^(7Z|RAR|ZIP|TGZ|TAR|GZ|XZ)$/.test(e)?2:/^(MP4|MKV|AVI|MOV|M4V|WEBM)$/.test(e)?3:/^(JPG|PNG|GIF|JPEG|WEBP|BMP)$/.test(e)?4:/^(PDF|TXT|XLSX?|DOCX?|PPTX?|EPUB|CSV)$/.test(e)?5:6]}
+function crumbs(s,fn){return ['我的網盤',...s.split('/').filter(Boolean)].map((n,i)=>btn(esc(n),'',fn+'('+i+')',i==s.split('/').filter(Boolean).length?'':'link')).join(ico('next'))}
+function toLevel(s,i){return '/'+s.split('/').filter(Boolean).slice(0,i).join('/')}
+function up(i){browse(toLevel(dir,i))}
+async function browse(path='/',how='new',marked=[]){
+ if(pending)return
+ wait('開啟我的網盤')
+ try{
+ let r=await api('browse',{dir:path,quota:true})
+ closeM();if(path!=dir){if(how=='back'){back.pop();forward.push(dir)}else if(how=='next'){forward.pop();back.push(dir)}else{back.push(dir);forward=[]}}
+ dir=path;nodes=r.files||[];tab=1;query='';kind=types[0];last=null;sel.clear();pageN=0;tip='';lastMarked=marked
+ if(marked.length){let got=nodes.filter(f=>marked.includes(f.Rel));sel=new Set(got.map(f=>f.Fid));tip=got.length==marked.length?'已勾選本次轉存的 '+got.length+' 個項目。可取消勾選，或開啟資料夾選擇單檔。':'部分項目尚未顯示，請稍後重新整理。'}
+ head();paint();$('rows').scrollTop=0
+ }catch(e){if(e.message=='已取消')closeM();else fail('無法開啟網盤',e)}
+}
+function recent(){
+ let x=places.recent
+ dialog('recent','最近轉存',x.length?'<div class=gap></div>'+x.map((r,i)=>'<button class=option onclick="openRecent('+i+')">'+ico('folder')+'<span class=fill>'+esc(r.names[0])+(r.names.length>1?' 等 '+r.names.length+' 項':'')+'<br><small>'+esc(r.path)+'　'+esc(r.when)+'</small></span>'+ico('next')+'</button>').join(''):'<p>完成分享轉存後，可從這裡直接回到網盤位置。</p>',btn('新增分享','plus','newShare()','blue'))
+}
+function openRecent(i){let r=places.recent[i];browse(r.path,'new',r.names)}
+const compare=new Intl.Collator('zh-Hant',{numeric:true,sensitivity:'base'})
+function sort(k){if(k==sortKey)asc=!asc;else{sortKey=k;asc=k!='Stamp'}last=null;paint()}
+function changeKind(v){kind=v;last=null;pageN=0;paint()}
+function cloudRows(){
+ let pin=places.pins.includes(dir),nav=(ok,t,i,fn)=>ok?round(t,i,fn):'<button class=round disabled>'+ico(i)+'</button>'
+ $('tools').innerHTML='<div class="tool crumb">'+nav(back.length,'上一頁','back',"browse(back.at(-1),'back')")+nav(forward.length,'下一頁','next',"browse(forward.at(-1),'next')")+round('上一層','up','browse(parentDir(currentPath()))')+round('重新整理','reload',"refresh()")+crumbs(dir,'up')+'</div><div class=tool><select style="width:auto;margin:0;padding:6px 8px;font-size:14px" onchange="changeKind(this.value)">'+types.map(x=>'<option '+(x==kind?'selected':'')+'>'+x+'</option>').join('')+'</select>'+btn(pin?'取消收藏':'收藏','star',"send('pin',{dir:currentPath()})",pin?'link':'')+btn('新增資料夾','plus','mkdir(false)')+'<div class=fill></div>'+btn('設為轉存位置','cloud',"send('default',{dir:currentPath()});toast('已記住轉存位置')",'link')+'</div>'+(tip?'<div class="flex hint"><span class=fill>'+esc(tip)+'</span>'+round('關閉','x',"tip='';paint()")+'</div>':'')
+ shown=nodes.filter(f=>matches(f.Rel)&&(kind==types[0]||filetype(f)==kind)).sort((a,b)=>Number(b.Folder)-Number(a.Folder)||(asc?1:-1)*(sortKey=='Rel'?compare.compare(a.Rel,b.Rel):a[sortKey]-b[sortKey]))
+ let heads=[['Rel','名稱'],['Size','大小'],['Stamp','修改日期']].map(([k,n])=>btn(n+(k==sortKey?(asc?' ↑':' ↓'):''),'',"sort('"+k+"')")).join('')
+ let out=['<div class="grid head cloud"><input aria-label="全選搜尋結果" id=all type=checkbox onchange="selectAll(this.checked)">'+heads+'<span></span></div>']
+ if(!shown.length){$('rows').innerHTML=empty('folder',nodes.length?'沒有符合的檔案':'此資料夾是空的',nodes.length?'調整關鍵字或類型後再試。':'可以在這裡轉存新的分享。',nodes.length?btn('清除篩選','',"query='';$('q').value='';changeKind(types[0])",'link'):btn('新增分享','plus','addHere()','blue'));return}
+ let pages=Math.ceil(shown.length/500);pageN=Math.min(pageN,pages-1)
+ if(pages>1)out.unshift('<div class=flex>'+btn('上一頁','back','pageStep(-1)')+'<span>'+(pageN+1)+' / '+pages+'</span>'+btn('下一頁','next','pageStep(1)')+'<small>全選涵蓋所有符合條件的頁面</small></div>')
+ for(let i=pageN*500;i<Math.min(shown.length,(pageN+1)*500);i++){
+ let f=shown[i],check=sel.has(f.Fid)
+ out.push('<div class="grid row cloud '+(check?'selected':'')+'" data-file="'+i+'"><input type=checkbox aria-label="'+esc(f.Rel)+'" '+(check?'checked':'')+'><div class=file title="'+esc(f.Rel)+'">'+doc(f.Folder?'dir':ext(f.Rel))+(f.Folder?btn(esc(f.Rel),'','browse(shown['+i+'].Remote)'):'<span class="clip name">'+esc(f.Rel)+'</span>')+'</div><div class=num>'+(f.Folder?'—':fmt(f.Size))+'</div><small>'+(f.Stamp?new Date(f.Stamp*1000).toLocaleDateString('zh-TW'):'—')+'</small>'+'<div class=cloudOps>'+round(f.Folder?'下載整個資料夾':'下載此檔','down','single('+i+')')+round('更多操作','more','editMenu('+i+',event)')+'</div>'+'</div>')
+ }
+ $('rows').innerHTML=out.join('');checks()
+}
+function pageStep(d){pageN=Math.max(0,pageN+d);paint();$('rows').scrollTop=0}
+function checks(){
+ let total=shown.filter(x=>sel.has(x.Fid)).length
+ if($('all')){$('all').checked=total===shown.length;$('all').indeterminate=total>0&&total<shown.length}
+ for(let el of D.querySelectorAll('[data-file]')){let yes=sel.has(shown[el.dataset.file].Fid);el.classList.toggle('selected',yes);el.firstChild.checked=yes}
+ foot()
+}
+function tick(i,e){
+ const t=shown[i].Fid
+ if(e.shiftKey&&last!==null&&last<shown.length){for(let k=Math.min(last,i);k<=Math.max(last,i);k++)sel.add(shown[k].Fid)}
+ else if(!e.ctrlKey&&!e.target.matches('input'))sel=new Set([t]);else if(sel.has(t))sel.delete(t);else sel.add(t)
+ last=i;checks()
+}
+function clearSel(){sel.clear();last=null;checks()}
+function selectAll(v){for(let f of shown)v?sel.add(f.Fid):sel.delete(f.Fid);checks()}
+function invert(){for(let f of shown)sel.has(f.Fid)?sel.delete(f.Fid):sel.add(f.Fid);checks()}
+function single(i){requestDownload([shown[i].Fid])}
+function volume(n){let m=n.match(/^(.+)\.part\d+\.(?:rar|exe|7z|zip)$/i)||n.match(/^(.+\.(?:7z|zip|rar))\.\d{3,}$/i);return m?m[1].toLowerCase():null}
+function gaps(names){
+ let groups=new Map()
+ for(let n of names){let g=volume(n);if(!g)continue;let v=Number(n.slice(g.length).match(/\d+/)[0]);if(!groups.has(g))groups.set(g,new Set());groups.get(g).add(v)}
+ let warn=[]
+ for(let [g,s] of groups){let max=Math.max(...s),miss=[];for(let i=1;i<max&&miss.length<6;i++)if(!s.has(i))miss.push(i);if(miss.length)warn.push(g+' 缺少第 '+miss.join('、')+' 卷')}
+ return warn.join('；')
+}
+function partialSet(keys){let picked=new Set(keys);let v=new Set(nodes.filter(j=>!j.Folder&&picked.has(j.Fid)).map(j=>volume(j.Rel)).filter(Boolean));return nodes.filter(j=>!j.Folder&&!picked.has(j.Fid)&&v.has(volume(j.Rel)))}
+async function requestDownload(keys=[...sel]){
+ if(!keys.length)return
+ wait('整理下載清單')
+ try{let r=await api('expand',{dir,keys})
+ dl={token:r.token,keys,count:r.files.length,size:sum(r.files,'Size'),gap:gaps(r.files.map(x=>x.Rel)),more:partialSet(keys)};analyse()
+ }catch(e){if(e.message=='已取消')closeM();else fail('無法建立清單',e)}
+}
+function completeSet(){requestDownload([...new Set([...dl.keys,...dl.more.map(f=>f.Fid)])])}
+function analyse(){
+ dl.plan=null;dl.error=''
+ if(!loc.path)return destination()
+ dialog('analysis','比對本機檔案','<div class="flex note"><i class=spin></i><span id=busyText>正在檢查已完成檔案與續傳紀錄…</span></div>',btn('取消','',"send('cancelScan')",'plain'),true)
+ send('analyse',{id:dl.token})
+}
+const results={done:'已完成',running:'已在排程',resume:'接續下載',queued:'恢復排程',new:'新增下載',conflict:'同名衝突',copy:'本機複製'}
+function tiles(a){return '<div class=tiles>'+a.map(([t,n])=>'<div><small>'+t+'</small><b class=num>'+n+'</b></div>').join('')+'</div>'}
+function destination(repair=false){
+ const a=dl.plan?.rows||[],by=k=>a.filter(r=>r.status==k),groups=new Set(by('conflict').map(r=>r.family?.toLowerCase()).filter(Boolean))
+ const separate=r=>!repair&&r.family&&groups.has(r.family.toLowerCase())
+ const todo=a.filter(r=>separate(r)||!['running','done'].includes(r.status))
+ const disk=sum(todo.filter(r=>separate(r)||r.status!='resume'),'size'),low=loc.free>=0&&loc.free<disk
+ const need=todo.reduce((n,r)=>n+(['copy','done'].includes(r.status)&&(!separate(r)||r.canCopy!==false)?0:r.size-(separate(r)?0:r.have)),0)
+ const counts=Object.keys(results).filter(k=>by(k).length).map(k=>results[k]+' '+by(k).length).join('　·　')
+ let content=a.length?tiles([['已選 '+dl.count+' 項',fmt(dl.size)],['本次免下載',fmt(dl.size-need)],['本次需下載',fmt(need)]])+'<details class=checks><summary>'+counts+'</summary><section>'+a.map(r=>'<div><span class=clip title="'+esc(r.rel)+'">'+esc(r.rel)+'</span><b>'+(separate(r)?(['done','copy'].includes(r.status)&&r.canCopy!==false?'複製至新資料夾':'另存至新資料夾'):results[r.status]+(r.status=='resume'?' '+Math.floor(100*r.have/Math.max(1,r.size))+'%':''))+'</b></div>').join('')+'</section></details>':'<p>已選 '+dl.count+' 個檔案，共 '+fmt(dl.size)+'。請選擇本機下載位置。</p>'
+ if(dl.more.length)content+='<div class="hint warn">同組還有 '+dl.more.length+' 個分卷未選。'+btn('選齊分卷','','completeSet()','link')+'</div>'
+ else if(dl.gap)content+='<div class="hint warn">'+esc(dl.gap)+'，解壓縮可能失敗。</div>'
+ if(by('conflict').length)content+='<div class="hint warn">'+(repair?'先保留 .bak 備份，再下載正確檔案。':groups.size?'分卷同名衝突，預設將已選同組分卷另存到新資料夾，保留原始檔名。':'同名檔案會另存，原檔保留。')+(dl.plan.canRepair?btn(repair?'改為另存':'改用智慧修復','','destination('+!repair+')','link'):'')+'</div>'
+ content+=pathChoice(loc.path||'請先選擇下載資料夾',"send('choose')")+'<p>'+(dl.error?esc(dl.error):low?'可用空間不足，請改選位置。':loc.free<0?'':'可用 '+fmt(loc.free))+'</p>'
+ let action=btn('取消','','closeM()','link')
+ if(!a.length||low)action+=(dl.error?btn('重試','','analyse()','plain'):'')+btn('選擇資料夾','folder',"send('choose')",'blue')
+ else{
+  if(by('new').length!=a.length)action+=btn('全部重新下載','','askAgain()','plain')
+  if(!todo.length){
+   if(by('running').length)action+=btn('查看任務','','closeM();downloads()','blue')
+   else action+=btn('開啟資料夾','folder',"closeM();send('folder')",'blue')
+  }else action+=btn(repair?'確認備份並修復':need?'智慧下載 '+fmt(need):todo.every(r=>['done','copy'].includes(r.status))?'複製到此位置':'加入下載','', 'enqueue(false,'+repair+')','blue')
+ }
+ dialog('destination',a.length&&!todo.length?(by('running').length?'檔案已在排程或已完成':'全部檔案已完成，無需下載'):'下載至電腦',content,action)
+}
+function askAgain(){dialog('again','全部重新下載？','<p>完整下載 '+dl.count+' 個檔案，共 '+fmt(dl.size)+'。分卷整組另存，同名檔案會保留。</p>',btn('返回','','destination()','plain')+btn('另存新檔','','enqueue(true)','blue'))}
+function enqueue(again,repair=false){dialog('adding','加入下載','<div class="flex note"><i class=spin></i>確認檔案與續傳進度…</div>','',true);send('enqueue',{id:dl.plan.id,again,repair})}
+function newShare(){if(links.length)source();else addPage()}
+function addHere(){newShare();if(links.length){links[idx].dir=dir;source()}else nextPath=dir}
+let nextPath=''
+function addPage(){
+ nextPath=''
+ dialog('input','新增百度分享','<p>按 Ctrl + V 貼上分享網址、文字或 QR Code 截圖，也可拖入圖片。</p><div class="flex wrap">'+btn('從剪貼簿貼上','copy',"send('paste')",'plain')+btn('選擇圖片','pic',"send('images')",'plain')+'</div><textarea id=raw placeholder="每行一筆分享，可含提取碼"></textarea>',(links.length?btn('返回待轉存','','source()','link'):'')+btn('下一步','next',"send('add',{text:$('raw').value})",'blue'))
+ $('raw').focus()
+}
+function source(){
+ if(!links.length){closeM();return}
+ idx=Math.min(idx,links.length-1);let l=links[idx];if(!l.dir)l.dir=places.cloud
+ dialog('share','新增百度分享',(links.length>1?'<select onchange="idx=+this.value;source()">'+links.map((x,i)=>'<option value="'+i+'" '+(i==idx?'selected':'')+'>分享 '+(i+1)+'　'+esc(x.id)+'</option>').join('')+'</select>':'')+'<div class="note flex"><span class="fill clip" title="'+esc(l.id)+'">pan.baidu.com/s/'+esc(l.id)+'</span><label>提取碼</label><input id=code class=shareCode maxlength=4 value="'+esc(l.code)+'" oninput="currentLink().code=this.value.trim()"></div><div class="flex wrap">'+btn('在 Chrome 開啟','',"send('chrome',currentLink())",'link')+btn('加入其他分享','plus','addPage()','link')+btn('移除','','forget()','error')+'</div><label>轉存到百度網盤</label><div class=gap></div><button class=option style="background:#f5f6fa" onclick="chooseCloud(false)">'+ico('folder')+'<span class=fill>'+esc(l.dir)+'</span>'+ico('next')+'</button><p>整份分享會先存入網盤。遇到同名項目會建立帶序號的資料夾。本機只下載你勾選的檔案。</p>',btn('只轉存','','transfer(false)','plain')+btn('轉存後選檔','cloud','transfer(true)','blue'))
+ if(!l.code)$('code').focus()
+}
+function forget(){links.splice(idx,1);idx=0;head();source()}
+async function transfer(next){
+ let l=links[idx]
+ if(!/^[a-zA-Z0-9]{4}$/.test(l.code)){toast('請輸入四位英數提取碼');$('code').focus();return}
+ wait('整份轉存至百度網盤',false)
+ try{
+ let r=await api('saveall',{dir:l.dir,id:l.id,code:l.code})
+ links.splice(idx,1);idx=0;closeM();head()
+ if(next){await browse(r.dir,'new',r.names);if(!r.confirmed)toast('已提交轉存，請稍候重新整理。')}
+ else{if(links.length)source();else if(tab&&dir==r.dir)await browse(currentPath(),'stay');toast((r.confirmed?'轉存完成':'已提交，請稍後檢查')+'　'+r.dir)}
+ }catch(e){fail('轉存未確認',e,'source()')}
+}
+function chooseCloud(defaults){
+ pick={defaults,dir:'/',items:[]};let d=defaults?draft.cloud:links[idx].dir
+ picker(d=='/PanPocket'?'/':d)
+}
+async function picker(d){
+ wait('選擇雲端資料夾')
+ try{
+ let r=await api('browse',{dir:d})
+ pick.dir=d;pick.items=r.files.filter(f=>f.Folder);pickView()
+ }catch(e){fail('讀取位置失敗',e,d=='/'?'leavePick()':"picker('/')")}
+}
+function pickLevel(i){picker(toLevel(pick.dir,i))}
+function pickView(){
+ if(pick.edit)return editPicker()
+ dialog('picker','選擇百度網盤位置','<div class="tool crumb" style="margin-top:16px">'+crumbs(pick.dir,'pickLevel')+'</div><div class=picker>'+(pick.items.map((f,i)=>btn(esc(f.Rel),'folder','picker(pick.items['+i+'].Remote)')).join('')||'<div class=note>此處沒有子資料夾</div>')+'</div><div class="notice">'+esc(pick.dir)+'</div>',btn('建立資料夾','plus','mkdir(true)','link')+btn('返回','','leavePick()','plain')+btn('選擇此位置','','commitPlace()','blue'))
+}
+function leavePick(){if(pick.edit)return editActions();pick.defaults?renderSettings():source()}
+function commitPlace(){if(pick.defaults){draft.cloud=pick.dir}else links[idx].dir=pick.dir;leavePick()}
+function mkdir(inPick){dialog('mkdir','在網盤新增資料夾','<p>'+esc(inPick?pick.dir:dir)+'</p><input id=dirname placeholder=資料夾名稱 maxlength=130>',btn('返回','',inPick?'pickView()':'closeM()','plain')+btn('建立','','createDir('+inPick+')','blue'));$('dirname').focus()}
+async function createDir(p){
+ let name=$('dirname').value.trim(),d=p?pick.dir:dir;if(!name)return toast('請輸入資料夾名稱')
+ wait('正在建立資料夾',false)
+ try{await api('mkdir',{dir:d,name});if(p)await picker(join(d,name));else await browse(currentPath(),'stay')}
+ catch(e){fail('無法建立資料夾',e,p?'pickView()':'closeM()')}
+}
+const presets=[['智慧調整',2,12,2],['省資源',1,3,1],['標準',2,4,2],['高速',2,6,2],['極速',3,8,4],['自訂']]
+let draft=null,section=0,expanded=false
+function settings(start=0){
+ draft={...prefs,local:loc.path,cloud:places.cloud,cleanup:false,revision:2}
+ section=start;expanded=false;renderSettings()
+}
+function row(text,control){return '<label class=field><span class=fill>'+text+'</span>'+control+'</label>'}
+function toggle(k,t){return row(t,'<input type=checkbox data-pref="'+k+'" '+(draft[k]?'checked':'')+' onchange="draft[this.dataset.pref]=this.checked">')}
+function num(k,t,min,max){return row(t,'<input data-pref="'+k+'" type=number min='+min+' max='+max+' value="'+esc(draft[k]??'')+'" required oninput="draft[this.dataset.pref]=this.value==\'\'?null:Number(this.value);if(this.dataset.pref!=\'limit\'){draft.smart=false;$(\'profile\').value=5};modeSummary()">')}
+function modeSummary(){D.querySelector('.modeNote').textContent=(draft.parallel??'—')+' 檔 · 每檔最多 '+(draft.threads??'—')+' 條連線 · '+draft.span*4+' MiB · '+(draft.limit?draft.limit+' KiB/s':'不限速')}
+function preset(){
+ let i=+$('profile').value,p=presets[i];draft.smart=i==0
+ if(i!=5)[draft.parallel,draft.threads,draft.span]=p.slice(1)
+ if(i==5)expanded=true
+ renderSettings(i)
+}
+function switchPrefs(i){for(let n of modal.querySelectorAll('input[type=number]'))if(!n.reportValidity())return;section=i;renderSettings()}
+function renderSettings(chosen){
+ if(!draft)return
+ let body='',tabNames=['一般','下載','百度網盤','關於']
+ let nav='<div class=sections>'+tabNames.map((x,i)=>btn(x,'','switchPrefs('+i+')',i==section?'picked':'')).join('')+'</div>'
+ if(section==0){
+ body=row('介面語言','<select id=language onchange="draft.language=this.value"><option value="zh-Hant">繁&#39636;中文</option><option value="zh-Hans" '+(draft.language=='zh-Hans'?'selected':'')+'>简体中文</option></select>')+toggle('notify','下載結束時通知我')+toggle('tray','最小化時也收進通知區')+toggle('startup','登入 Windows 時自動啟動')+toggle('clipboard','使用視窗時提醒我貼上分享連結')+'<p>按 × 會繼續在背景下載。右鍵點通知區圖示，選「結束 PanPocket」即可退出。語言變更將於下次啟動生效。</p>'
+ }else if(section==1){
+ let index=chosen??(draft.smart?0:presets.findIndex((p,i)=>i&&draft.parallel==p[1]&&draft.threads==p[2]&&draft.span==p[3]))
+ body='<small>本機下載位置</small>'+pathChoice(draft.local||'選擇資料夾',"send('chooseDraft',{local:draft.local})")+
+ row('下載模式','<select id=profile onchange="preset()">'+presets.map((p,i)=>'<option value='+i+' '+(i==(index<0?5:index)?'selected':'')+'>'+p[0]+(i==0?'（推薦）':'')+'</option>').join('')+'</select>')+
+ '<small class=modeNote>'+esc(draft.parallel)+' 檔 · 每檔最多 '+esc(draft.threads)+' 條連線 · '+(draft.span*4)+' MiB · '+(draft.limit?draft.limit+' KiB/s':'不限速')+'</small>'+
+ btn(expanded?'收合進階選項':'進階選項','settings','expanded=!expanded;renderSettings()','link')+
+ (expanded?num('parallel','同時下載檔案數',1,5)+num('threads','單檔連線上限',1,16)+row('每次請求大小','<select data-pref=span onchange="draft.span=+this.value;draft.smart=false;$(\'profile\').value=5;modeSummary()">'+[1,2,4].map(n=>'<option value='+n+' '+(n==draft.span?'selected':'')+'>'+n*4+' MiB</option>').join('')+'</select>')+num('limit','單檔限速（KiB/s，0 不限速）',0,1000000):'')+
+ toggle('resume','自動登入後接續上次執行中的下載')+'<p>儲存後立即套用速度設定。新位置只用於之後加入的任務。</p>'
+ }else if(section==2){
+ body='<small>預設網盤轉存位置</small>'+pathChoice(draft.cloud,"chooseCloud(true)")+toggle('remember','保持百度登入')+'<p>目前狀態　'+esc(acct)+'。登出後將隱藏此帳號的任務與收藏。</p>'+btn(acct=='已登入百度'?'管理帳號':'登入百度','user','manageFromSettings()','plain')
+ }else{
+ body='<div class="appAbout flex">'+logo+'<div><b>PanPocket</b><small>1.6.0 RC1　·　Windows x64</small></div></div>'+btn('檢查更新','reload',"$('versionInfo').textContent='檢查中…';send('update')",'option')+'<small id=versionInfo></small>'+btn('GitHub 發行版本','down',"send('project',{id:'releases'})",'option')+btn('意見回報','log',"send('project',{id:'issues'})",'option')+btn('開源元件與授權','folder',"send('licenses')",'option')
+ }
+ dialog('settings','設定',nav+'<div class=settingPane>'+body+'</div>',btn('取消','','closeM()','plain')+btn('儲存設定','','savePrefs()','blue'))
+}
+function pathChoice(path,act){return '<button class="option folderpick" onclick="'+act+'">'+ico('folder')+'<span class=fill>'+esc(path)+'</span>'+ico('next')+'</button>'}
+function manageFromSettings(){
+ if(Object.keys(prefs).some(k=>k!='revision'&&draft[k]!==prefs[k])||draft.local!=loc.path||draft.cloud!=places.cloud)return toast('你有未儲存的變更，請先儲存或取消。')
+ closeM();account()
+}
+function savePrefs(){
+ for(let n of modal.querySelectorAll('input[type=number]'))if(!n.reportValidity())return
+ if([['limit',0,1000000],['parallel',1,5],['threads',1,16]].some(([k,min,max])=>!Number.isInteger(draft[k])||draft[k]<min||draft[k]>max)){section=1;expanded=true;renderSettings();return toast('請填寫有效的數值')}
+ const {local,cloud,...p}=draft;send('save',{prefs:p,local,cloud})
+}
+function signout(switching=false){
+ dialog('leave','登出百度網盤？','<p>任務和收藏會隱藏，下次登入同一帳號即可取回。本機下載檔案不受影響。</p><label class=field><input id=erase type=checkbox>一併清除此帳號的任務與收藏紀錄</label>',btn('取消','','closeM()','plain')+btn(switching?'登出並切換':'登出','','endSession('+switching+')','blue'))
+}
+function endSession(switching){let erase=$('erase').checked;if(erase&&!confirm('確定清除此帳號的全部任務及收藏紀錄？此操作無法還原。'))return;closeM();send('logout',{erase,again:switching})}
+function welcome(){
+ let logged=acct=='已登入百度',folder=!!loc.path
+ const step=(n,title,desc,yes,act)=>'<div class="setupLine flex"><i class="'+(yes?'passed':'')+'">'+(yes?'✓':n)+'</i><div class="fill clip"><b>'+title+'</b><small class=clip title="'+esc(desc)+'">'+esc(desc)+'</small></div>'+act+'</div>'
+ return '<div class=welcome><div class=welcomeTitle>'+logo+'<div><h2>歡迎使用 PanPocket</h2><small>分享先存入百度網盤，再下載你選取的檔案。</small></div></div><div class=setup>'+
+ step(1,'登入百度網盤',logged?'已連線，可使用網盤與轉存功能':'在百度頁面用手機或掃碼登入',logged,btn(logged?'帳號':acct=='確認登入中'?'確認中':'登入百度','','account()',logged?'link':'blue'))+
+ step(2,'選擇下載位置',loc.path||'選好後會自動記住這個位置',folder,btn(folder?'更改':'選擇資料夾','',"send('choose')",logged&&!folder?'blue':'link'))+
+ step(3,'貼上連結或 QR Code','按 Ctrl + V，也可以拖入截圖',false,btn('貼上','copy',"send('paste')",logged&&folder?'blue':'link'))+'</div><div class="flex shortcuts">'+btn('瀏覽我的網盤','folder','browse(currentPath())','link')+btn('匯入截圖','pic',"send('images')",'link')+'</div></div>'
+}
+const rate=v=>v>=1e6?(v/1e6).toFixed(2)+' MB/s':v>0?Math.ceil(v/1000)+' KB/s':'0 MB/s'
+let samples=[],activeSamples=[],avoided=0,peak=0
+function performanceView(){
+ dialog('performance','下載效能','<section id=telemetry></section>',btn('複製紀錄','copy',"send('copy')",'link')+btn('調整設定','settings','settings()','blue'))
+ metrics()
+}
+function metrics(){
+ const a=jobs.filter(j=>j.state=='active'),v=sum(a,'speed'),max=Math.max(1e6,v,...samples)
+ let pts=samples.map((n,i)=>(59-samples.length+i+1)*8+','+(92-88*n/max)).join(' ')
+ let curve='<svg class=chart viewBox="0 0 472 96" aria-label="最近 60 秒下載速度"><path stroke="#d5dce7" d="M0 4H472 M0 48H472 M0 92H472"/><polyline fill="none" stroke="#0067d6" stroke-width="2.5" stroke-linejoin="round" points="'+pts+'"/></svg>'
+ let info=tiles([['即時速度',rate(v)],['傳輸平均',rate(activeSamples.reduce((x,y)=>x+y,0)/Math.max(1,activeSamples.length))],['本次峰值',rate(Math.max(peak,v))]])+curve
+ const hdr=(prefs.smart?'智慧調整':'固定連線')+'　'+prefs.parallel+' 檔 × 每檔最多 '+prefs.threads+' 條　'+(prefs.limit?prefs.limit+' KiB/s 每檔':'不限速')
+ info+='<div class=perfLine>近 60 秒平均 '+rate(samples.reduce((x,y)=>x+y,0)/Math.max(1,samples.length))+'（含閒置）<br>'+hdr+'</div>'+tiles([['使用中 / 目標',sum(a,'active')+' / '+sum(a,'target')],['重試 / 換線',sum(a,'retries')+' / '+sum(a,'swaps')],['已沿用資料',fmt(avoided)]])
+ info+='<div class=stream>'+(a.map(j=>'<div><b class=clip>'+esc(base(j.rel))+'</b><small>'+(j.ceiling?'引擎回報　'+j.active+' / '+j.ceiling+' 條連線 · '+j.nodes+' 個來源 · '+j.span*4+' MiB · '+(j.applied?Math.round(j.applied/1024)+' KiB/s':'不限速'):'等待引擎回報')+'</small></div>').join('')||'<p>開始下載後，這裡會顯示各檔案的實際連線數和上限。</p>')+'</div>'
+ $('telemetry').innerHTML=info
+}
+setInterval(()=>{const v=sum(jobs,'speed');samples.push(v);if(jobs.some(j=>j.state=='active'&&j.active>0)){activeSamples.push(v);if(activeSamples.length>60)activeSamples.shift()};if(samples.length>60)samples.shift();peak=Math.max(v,peak);if(mode=='performance')metrics()},1000)
+D.addEventListener('pointerdown',e=>{press=!!e.target.closest('article,aside,#tools,footer')})
+function release(){press=false;if(dirty)setTimeout(paint,0)}
+D.addEventListener('pointerup',release);D.addEventListener('pointercancel',release);window.addEventListener('blur',release)
+$('rows').onclick=e=>{let x=e.target.closest('[data-file]');if(!x||e.target.closest('button'))return;tick(+x.dataset.file,e)}
+$('rows').ondblclick=e=>{if(e.target.closest('button,input'))return;let x=e.target.closest('[data-file]'),id=e.target.closest('[data-job]')?.dataset.job;if(x){let f=shown[+x.dataset.file];if(f.Folder)browse(f.Remote);else single(+x.dataset.file)}if(id&&jobs.some(j=>j.uid==id&&j.state=='done'))action('open',id)}
+$('rows').oncontextmenu=e=>{let x=e.target.closest('[data-file]');if(x){e.preventDefault();return editMenu(+x.dataset.file,e)}let id=e.target.closest('[data-job]')?.dataset.job;if(id){e.preventDefault();detail(id)}}
+Object.assign(icons,{pencil:'M15 5l4 4M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15z',trash:'M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6',move:'M3 18V6h7l2 2h9v11H3z M8 14h8m-3-3 3 3-3 3'})
+let editing=[]
+const operations={rename:'更名',relocate:'移動',duplicate:'複製',trash:'刪除'}
+let sortOpen=false;D.addEventListener('focusout',e=>{if(e.target.id=='sortJobs'){sortOpen=false;release()}});let selectedJobs=new Set(),jobSort=0,filteredJobs=[],dragging='',currentDetail='',hiddenItems=[],visibleEdit=[]
+function taskBar(a){
+ filteredJobs=a
+ let picked=a.filter(j=>selectedJobs.has(j.uid)),n=picked.length
+ let all=n==a.length&&n>0
+ let b='<div class="flex queueBar"><input aria-label="全選目前任務" type=checkbox '+(all?'checked':'')+' onchange="markJobs(this.checked)">'
+ b+=n?'<b>已選 '+n+' 項</b>'+btn('暫停所選','pause',"bulk('pause')",'link')+btn('繼續所選','play',"bulk('start')",'link')+btn('移除所選','trash',"bulk('remove')",'dangerLink')+btn('取消選取','','selectedJobs.clear();paint()','link'):
+ '<select id=sortJobs onmousedown="sortOpen=true" aria-label="任務排序" onchange="sortOpen=false;jobSort=+this.value;taskPage=0;paint()">'+['排程順序','最新加入','檔案名稱','檔案大小','下載進度','剩餘時間'].map((x,i)=>'<option value='+i+' '+(jobSort==i?'selected':'')+'>'+x+'</option>').join('')+'</select><div class=fill></div>'+(jobs.some(j=>j.state=='error')?btn('重試全部失敗','reload',"bulk('retry')",'link'):'')+(jobs.some(j=>j.state=='done')?btn('清除已完成','trash',"bulk('clear')",'link'):'')
+ return b+'</div>'
+}
+function markJobs(yes){selectedJobs=new Set(yes?filteredJobs.map(j=>j.uid):[]);paint()}
+function bulk(k){
+ let a=k=='retry'?jobs.filter(j=>j.state=='error'):k=='clear'?jobs.filter(j=>j.state=='done'):filteredJobs.filter(j=>selectedJobs.has(j.uid))
+ if(!a.length)return
+ let keys=a.map(j=>j.uid)
+ if(k=='clear'||k=='remove'){
+  if(a.some(j=>state(j)=='active'))return toast('請先暫停所選任務，等進度儲存後再移除。')
+  removing=keys
+  return dialog('remove','移除 '+keys.length+' 筆任務紀錄？','<p>保留本機檔案、暫存檔與網盤原檔。重選相同來源與位置，仍可辨識有效的續傳紀錄。</p>',btn('取消','','closeM()','plain')+btn('移除紀錄','','confirmRemove()','blue'))
+ }
+ send(k=='retry'?'start':k,{keys});selectedJobs.clear();paint()
+}
+let removing=[]
+function confirmRemove(){send('remove',{keys:removing});selectedJobs.clear();closeM()}
+function eta(j){return j.speed?(j.size-j.bytes)/j.speed:Infinity}
+function sortedJobs(a){
+ if(jobSort==1){const rank=new Map(jobs.map((j,i)=>[j.uid,i]));return a.sort((x,y)=>(y.created||0)-(x.created||0)||rank.get(y.uid)-rank.get(x.uid))}
+ if(jobSort==2)return a.sort((x,y)=>compare.compare(base(x.rel),base(y.rel)))
+ if(jobSort==3)return a.sort((x,y)=>y.size-x.size)
+ if(jobSort==4)return a.sort((x,y)=>y.bytes/Math.max(1,y.size)-x.bytes/Math.max(1,x.size))
+ if(jobSort==5)return a.sort((x,y)=>eta(x)-eta(y))
+ return a
+}
+D.addEventListener('dragstart',e=>{
+ let el=e.target.closest('[data-job][draggable=true]');if(!el)return
+ dragging=el.dataset.job;press=true;e.dataTransfer.setData('text/plain','PanPocket');e.dataTransfer.effectAllowed='move'
+})
+D.addEventListener('dragend',()=>{dragging='';release()})
+function batchMenu(){
+ if(!selectedEdit())return
+ editActions()
+}
+function refresh(){
+ let pos=$('rows').scrollTop,keep=new Set(sel)
+ if(pending)return
+ wait('重新整理')
+ api('browse',{dir,quota:true}).then(r=>{
+  nodes=r.files||[];sel=new Set(nodes.filter(f=>keep.has(f.Fid)).map(f=>f.Fid));last=null;tip='';lastMarked=[]
+  closeM();paint();$('rows').scrollTop=pos
+ }).catch(e=>{if(e.message=='已取消')closeM();else fail('無法重新整理',e)})
+}
+const menu=D.createElement('div')
+menu.className='popMenu';menu.hidden=true;D.body.append(menu)
+function hideMenu(){menu.hidden=true;menu.innerHTML=''}
+D.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))hideMenu()},true)
+menu.addEventListener('click',hideMenu)
+window.addEventListener('blur',hideMenu);window.addEventListener('resize',hideMenu)
+$('rows').addEventListener('scroll',hideMenu)
+function editMenu(i,event){
+ if(i==null)return batchMenu()
+ if(!selectedEdit(i))return
+ let one=editing.length==1
+ menu.innerHTML='<small>'+esc(one?editing[0].Rel:'已選 '+editing.length+' 項')+'</small>'+
+ btn('下載','down','requestDownload(editing.map(n=>n.Fid))','option')+
+ (one?btn('更名','pencil','renameCloud()','option'):'')+btn('移動到…','move',"chooseEdit('relocate')",'option')+btn('複製到…','copy',"chooseEdit('duplicate')",'option')+
+ (one&&editing[0].Folder?btn(places.pins.includes(editing[0].Remote)?'取消收藏':'加入常用位置','star',"send('pin',{dir:editing[0].Remote})",'option'):'')+
+ btn('詳細資訊','log','cloudInfo()','option')+btn('從網盤刪除…','trash','deleteCloud()','option dangerLink')
+ menu.hidden=false
+ menu.style.left=Math.max(6,Math.min(event.clientX,innerWidth-menu.offsetWidth-8))+'px'
+ menu.style.top=Math.max(6,Math.min(event.clientY,innerHeight-menu.offsetHeight-8))+'px'
+ menu.querySelector('button').focus({preventScroll:true})
+}
+function cloudInfo(){
+ let f=editing[0]
+ dialog('info','詳細資訊',editList()+'<div class=notice>'+ (editing.length==1?esc(f.Remote)+'<br>修改時間　'+(f.Stamp?new Date(f.Stamp*1000).toLocaleString():'—')+'<br>'+(!f.Folder?'大小　'+f.Size.toLocaleString()+' B':'資料夾'):'檔案共 '+fmt(sum(editing,'Size'))+'，不含子資料夾內容')+'</div>',btn('下載','down','requestDownload(editing.map(n=>n.Fid))','blue'))
+}
+function selectedEdit(i){
+ let set=i!=null&&!sel.has(shown[i].Fid)?[shown[i]]:nodes.filter(n=>sel.has(n.Fid))
+ let visible=new Set(shown.map(n=>n.Fid))
+ visibleEdit=set.filter(n=>visible.has(n.Fid));hiddenItems=set.filter(n=>!visible.has(n.Fid))
+ editing=visibleEdit.slice()
+ if(!editing.length||editing.length>100){toast('請選取畫面中 1 至 100 個項目');return false}
+ return true
+}
+function includeFiltered(yes){
+ editing=yes?[...visibleEdit,...hiddenItems]:visibleEdit.slice()
+ deleteCloud()
+}
+function refreshDetail(){
+ if(mode!='detail')return
+ let j=jobs.find(x=>x.uid==currentDetail)
+ if(!j)return closeM()
+ if($('detailText').dataset.state!=j.state){detail(j.uid);return}
+ $('detailText').innerHTML=detailHTML(j)
+}
+function detailHTML(j){return esc(j.rel)+'<br>'+esc(j.detail||labels[state(j)])+'　'+fmt(j.bytes)+' / '+fmt(j.size)+(j.speed?'　'+rate(j.speed):'')+'<br>'+esc(j.root)+(j.state=='error'?'<p>確認網盤來源、登入狀態及本機空間後再重試。若仍失敗，可複製執行紀錄。</p>':'')}
+function editList(){
+ let hidden=editing.filter(x=>!shown.includes(x)).length
+ return '<div class=editPath>'+esc(dir)+'</div>'+(hiddenItems.length&&!hidden?'<small>已排除 '+hiddenItems.length+' 個篩選後隱藏的項目。</small>':'')+(hidden?'<div class="hint warn">包含 '+hidden+' 個篩選後隱藏的項目，請核對清單。</div>':'')+'<div class=editItems>'+editing.map(n=>'<div>'+doc(n.Folder?'dir':ext(n.Rel))+'<span>'+esc(n.Rel)+'</span><small>'+(n.Folder?'資料夾':fmt(n.Size))+'</small></div>').join('')+'</div>'
+}
+
+function editActions(){
+ const one=editing.length==1
+ dialog('edits',one?(editing[0].Folder?'資料夾操作':'檔案操作'):'已選 '+editing.length+' 個項目',editList()+'<div class=editOps>'+(one?btn('更名','pencil','renameCloud()','option'):'')+btn('移動到…','move',"chooseEdit('relocate')",'option')+btn('複製到…','copy',"chooseEdit('duplicate')",'option')+btn('從網盤刪除…','trash','deleteCloud()','option dangerLink')+'</div>')
+}
+function renameCloud(){
+ let f=editing[0]
+ dialog('rename','更名','<div class=editPath>'+esc(dir)+'</div><label for=leaf>新名稱</label><input id=leaf maxlength=255 autocomplete=off><p>只變更網盤名稱，本機檔案保留原名。</p>',btn('取消','','closeM()','plain')+btn('儲存名稱','','saveName()','blue'))
+ let input=$('leaf');input.value=f.Rel;input.focus();let p=f.Rel.lastIndexOf('.');input.setSelectionRange(0,!f.Folder&&p>0?p:f.Rel.length)
+}
+function saveName(){
+ let name=$('leaf').value
+ if(!name||name.trim()!=name||name.endsWith('.')||/[\\/<>:"*?|\x00-\x1f]/.test(name))return toast('名稱不能含特殊字元、頭尾空白或結尾句點。')
+ if(name==editing[0].Rel||nodes.some(n=>n.Fid!=editing[0].Fid&&n.Rel.toLowerCase()==name.toLowerCase()))return toast('已有相同名稱，請換一個名稱。')
+ submitEdit('rename',name)
+}
+function deleteCloud(){
+ let folder=editing.some(x=>x.Folder)
+ dialog('trash','從百度網盤刪除 '+editing.length+' 個項目？',editList()+(hiddenItems.length&&visibleEdit.length+hiddenItems.length<=100?'<label class=field><input type=checkbox '+(editing.length>visibleEdit.length?'checked':'')+' onchange="includeFiltered(this.checked)">一併刪除篩選隱藏的 '+hiddenItems.length+' 個項目</label>':'')+'<p>'+(folder?'<b>所選資料夾內的全部內容也會刪除。</b><br>':'')+'已下載到電腦的檔案會保留。PanPocket 無法復原此操作。</p>',btn('取消','','closeM()','plain')+btn('確認刪除','trash',"submitEdit('trash')",'removeCloud'))
+}
+function blockedDir(d){return editing.some(n=>n.Folder&&(d==n.Remote||d.startsWith(n.Remote+'/')))}
+function chooseEdit(op){pick={edit:op,items:[],dir};picker(dir)}
+function editPicker(){
+ let word=operations[pick.edit],same=pick.dir==dir
+ dialog('picker',word+' '+editing.length+' 個項目到…','<div class="tool crumb" style="margin-top:16px">'+crumbs(pick.dir,'pickLevel')+'</div><div class=picker>'+(pick.items.map((f,i)=>blockedDir(f.Remote)?'<button class=option disabled>'+ico('folder')+esc(f.Rel)+'</button>':btn(esc(f.Rel),'folder','picker(pick.items['+i+'].Remote)','option')).join('')||'<div class=note>此處沒有子資料夾</div>')+'</div><div class=editPath>'+esc(pick.dir)+'</div><small>'+(same?'請透過上方路徑選擇其他位置。':'目的地如有同名項目，會停止操作並保留原檔。')+'</small><div class=gap></div>',btn('建立資料夾','plus','mkdir(true)','link')+btn('返回','','editActions()','plain')+(same?'<button disabled>'+word+'至此</button>':btn(word+'至此','','finishPick()','blue')))
+}
+function finishPick(){
+ if(pick.dir==dir||blockedDir(pick.dir))return toast('請選擇其他位置')
+ submitEdit(pick.edit,'',pick.dir)
+}
+function remapPath(path,op,name,target){
+ let f=editing.find(n=>path==n.Remote||path.startsWith(n.Remote+'/'))
+ if(!f||op=='duplicate')return path
+ if(op=='trash')return ''
+ return (op=='rename'?join(dir,name):join(target,f.Rel))+path.slice(f.Remote.length)
+}
+async function submitEdit(op,name='',target=''){
+ if(pending||!editing.length)return
+ let word=operations[op],count=editing.length
+ wait('正在'+word+' '+count+' 個項目',false)
+ try{
+  await api(op,{dir,name,target,items:editing,confirm:true})
+ }catch(e){return fail(word+'未完成',e,"browse(currentPath(),'stay')")}
+ let update=p=>remapPath(p,op,name,target)
+ back=back.map(update).filter(Boolean);forward=forward.map(update).filter(Boolean)
+ for(let l of links)if(l.dir)l.dir=update(l.dir)||places.cloud
+ lastMarked=[];sel.clear();tip='';editing=[];dl=null
+ try{
+  let r=await api('browse',{dir,quota:true})
+  nodes=r.files||[];last=null
+  if(op=='rename'&&!matches(name)){query='';kind=types[0];$('q').value=''}
+  closeM();paint();toast('已'+word+' '+count+' 個項目'+(target?' 至 '+target:''))
+ }catch(e){fail('已'+word+'，請重新整理清單',e,"browse(currentPath(),'stay')")}
+}
+
+D.onkeydown=e=>{
+ if(!menu.hidden&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();let a=[...menu.querySelectorAll('button')];a[(a.indexOf(D.activeElement)+(e.key=='ArrowDown'?1:-1)+a.length)%a.length].focus();return}
+ if(!menu.hidden&&e.key=='Escape'){e.preventDefault();hideMenu();return}
+ if(!modal.open&&tab&&!pending){
+  if(e.key=='F5'){e.preventDefault();return refresh()}
+  if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();let prev=e.key=='ArrowLeft',stack=prev?back:forward;if(stack.length)browse(stack.at(-1),prev?'back':'next');return}
+  if(!e.target.matches('input:not([type=checkbox]),textarea,select')){
+   if(e.key=='Backspace'){e.preventDefault();if(dir!='/')browse(parentDir(dir));return}
+   if(e.key=='Escape')return clearSel()
+  }
+ }
+ if(e.key=='Escape'&&!modal.open&&!tab){selectedJobs.clear();paint()}
+ if(mode=='rename'&&e.key=='Enter'&&!e.isComposing){e.preventDefault();return saveName()}
+ if(tab&&!modal.open&&!e.isComposing&&!e.target.closest('input:not([type=checkbox]),textarea,select')&&sel.size&&['F2','Delete'].includes(e.key)){
+  e.preventDefault();if(!selectedEdit())return
+  if(e.key=='Delete')return deleteCloud()
+  if(editing.length==1)return renameCloud()
+  return toast('請選取一個項目再更名')
+ }
+ if(e.key=='Enter'&&mode=='share'&&e.target.id=='code')return transfer(true)
+ if(!e.ctrlKey)return
+ let k=e.key.toLowerCase()
+ if(k=='v'&&!pending&&mode!='adding'&&(!modal.open||mode=='input'||mode=='share')&&(!e.target.matches('input,textarea')||e.target.id=='raw'&&!e.target.value)){e.preventDefault();send('paste');return}
+ if(modal.open)return
+ if(k=='n'){e.preventDefault();newShare()}if(k=='f'){e.preventDefault();$('q').focus()}
+ if(k=='a'&&tab&&!e.target.matches('input')){e.preventDefault();selectAll(true)}
+}
+D.ondragover=e=>e.preventDefault()
+D.ondrop=async e=>{
+ e.preventDefault();if(dragging){
+ let to=e.target.closest('[data-job]')?.dataset.job
+ if(to&&jobs.some(j=>j.uid==to&&j.state=='queued'))send('moveQueue',{uid:dragging,target:to})
+ else toast('請拖曳到其他等待中的任務')
+ dragging='';release();return
+ }
+ if(pending||modal.open&&!['input','share'].includes(mode))return
+ let fs=[...e.dataTransfer.files]
+ if(!fs.length)return send('add',{text:e.dataTransfer.getData('text/plain')})
+ for(let f of fs)try{let bmp=await createImageBitmap(f),c=D.createElement('canvas'),s=Math.min(1,3000/Math.max(bmp.width,bmp.height));c.width=bmp.width*s;c.height=bmp.height*s;c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close();send('image',{data:c.toDataURL('image/jpeg',.96).split(',')[1]})}catch{toast('無法讀取圖片')}
+}
+function receive({type,value:v}){
+ switch(type){
+ case 'settings':prefs=v;break
+ case 'draftPath':if(draft&&mode=='settings'){draft.local=v;renderSettings()}break
+ case 'saved':draft=null;if(mode=='settings')closeM();break
+ case 'saveFailed':toast(v);break
+ case 'update':if($('versionInfo'))$('versionInfo').textContent=v;break
+ case 'clipHint':if(!modal.open)toast('剪貼簿有百度連結，按 Ctrl + V 即可加入。');break
+ case 'places':places=v;side();if(tab)paint();break
+ case 'quota':quota=v;foot();break
+ case 'location':{let changed=loc.path!=v.path;loc=v;foot();if(mode=='destination'&&changed)analyse();if(!tab&&!jobs.length&&changed)paint();break}
+ case 'account':acct=v;side();if(!tab&&!jobs.length)paint();break
+ case 'reset':jobs=[];shown=[];ordered=[];filteredJobs=[];removing=[];pick={};nextPath='';collapsed.clear();jobSort=0;editing=[];hiddenItems=[];visibleEdit=[];selectedJobs.clear();samples=[];activeSamples=[];peak=avoided=0;draft=null;lastMarked=[];links=[];sel.clear();nodes=[];dir='/';back=[];forward=[];quota=null;dl=null;closeM();downloads();break
+ case 'progress':{let patch=new Map(v.map(x=>[x.uid,x]));for(let j of jobs)if(patch.has(j.uid))Object.assign(j,patch.get(j.uid));if(!tab&&(!sortOpen||D.activeElement?.id!='sortJobs'))paint();refreshDetail();break}
+ case 'tasks':jobs=v;selectedJobs=new Set(jobs.filter(j=>selectedJobs.has(j.uid)).map(j=>j.uid));if(!tab)paint();else foot();refreshDetail();break
+ case 'toast':toast(v);break
+ case 'add':
+ for(let x of v){let n=links.findIndex(l=>l.id===x.id);if(n>=0){if(x.code)links[n].code=x.code;idx=n}else{if(nextPath)x.dir=nextPath;links.push(x);idx=links.length-1}}
+ nextPath="";if(v.length>1)idx=0
+ head();if(!pending&&mode!='adding')source();else toast('已加入待轉存清單');break
+ case 'result':if(pending)pending(v);break
+ case 'saving':if($('busyText'))$('busyText').textContent='正在轉存至 '+v;break
+ case 'count':if($('busyText'))$('busyText').textContent='已找到 '+v+' 個檔案…';break
+ case 'plan':if(mode=='analysis'){dl.plan=v;destination()}break
+ case 'planError':if(v=='分析已取消')closeM();else {dl.plan=null;dl.error=v;destination()};break
+ case 'matching':if($('busyText'))$('busyText').textContent='正在核對第 '+v+' / '+dl.count+' 個檔案…';break
+ case 'enqueued':avoided+=v.saved||0;closeM();downloads();toast('已加入 '+v.count+' 項'+(v.skipped?'，略過 '+v.skipped+' 個重複項目':''));break
+ case 'queueError':fail('暫時無法加入下載',v,'analyse()');break
+ case 'unlock':if(mode=='adding'){let t=pop.hidden?'':pop.textContent;destination();if(t)toast(t)}break
+ }
+}
+port?.addEventListener('message',e=>receive(e.data))
+head();paint();send('ready')
+function currentPath(){return dir}function currentLink(){return links[idx]}
+
+</script></html>
