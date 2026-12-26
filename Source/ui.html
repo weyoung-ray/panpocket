@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="only light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline'">
-<title>PanPocket · 1.6.0 RC1</title>
+<title>PanPocket · 1.6.0 RC2</title>
 <style>
 :root{color-scheme:only light;--ink:#1d1d1f;--sub:#535861;--line:#e2e4e9;--blue:#005ec4;--tint:#e4efff;--gray:#f5f5f7}
 *{box-sizing:border-box}html,body,main,article,section,.row,dialog{background:#fff;color:var(--ink)}
@@ -57,8 +57,20 @@ dialog .wrap{flex-wrap:wrap;margin:10px 0}.gap{height:12px}.selectpath{cursor:po
 dialog .field select{width:132px;flex:none;font:inherit;color:#14335a;border:1px solid #bfc9d8;border-radius:8px;padding:5px 9px;background:white}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:13px;background:#f1f5fa;padding:13px 5px;margin:15px 0}
 .tiles>div{text-align:center}.tiles b{display:block;color:#103255;margin-top:4px;font-size:16px}.tiles>div:last-child b{color:#005abd}
-.checks{font-size:14px;line-height:1.8;color:#253b55;margin:0 0 16px}summary{cursor:pointer}.checks section,.stream{max-height:25vh;overflow:auto}
-.checks section div{display:flex;gap:12px;justify-content:space-between;padding:5px 0;border-bottom:1px solid #e5e9ef}.checks b{flex:none;font-size:13px}
+.stream{max-height:25vh;overflow:auto}
+dialog:has(#reviewFiles){width:min(680px,96vw)}
+dialog:has(#reviewFiles) p{margin:7px 0 0}
+dialog:has(#reviewFiles)>.end{margin-top:14px}
+.reviewBar{min-height:32px;margin:0 0 4px}
+.reviewBar label,.reviewFile{cursor:pointer}
+.reviewFile{padding:8px 7px 8px 0;border-top:1px solid var(--line);line-height:1.4}
+.reviewFile:hover,.reviewFile:focus-within{background:#f3f7fd}
+.reviewFile span.fill{overflow-wrap:anywhere;font-weight:550}
+.reviewFile small{display:block;font-size:12px;margin-top:2px}
+.reviewSize{text-align:right;white-space:nowrap;font-size:14px;color:#17395f}
+.reviewFile:has(input:not(:checked)) span{color:var(--sub);font-weight:400}
+#reviewFiles{max-height:min(34vh,360px);overflow:auto;margin-bottom:14px;border-bottom:1px solid var(--line)}
+@media(max-height:650px){#reviewFiles{max-height:29vh}.reviewFile{padding-block:5px}dialog:has(#reviewFiles) .tiles{margin:8px 0;padding-block:7px}}
 .folderpick{background:#f4f6fa}.chart{display:block;width:99%;height:auto;margin:8px auto 14px}.perfLine{text-align:center;font-size:14px;color:#43546a}
 .stream{margin-bottom:16px}.stream>div{margin:8px 0}.stream small,.stream b{display:block}.stream b{font-size:14px}
 dialog .field{min-height:42px}dialog small{color:#45546b}dialog .end{flex-wrap:wrap}
@@ -120,6 +132,9 @@ dialog:has(.sections)>.end{position:sticky;bottom:-1px;background:white;padding:
 .queueBar select,.queueBar button{height:32px;padding:4px 9px;font-size:14px}
 [data-job] input,.queueBar input{width:17px;height:17px;accent-color:#0065d1;flex:none}
 [data-job][draggable=true]{cursor:grab}
+[data-reveal]{cursor:pointer}
+[data-reveal]:hover .name,[data-reveal] .name:focus-visible{color:var(--blue);text-decoration:underline}
+[data-reveal] .name:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 [data-job]:has(input:checked){background:#eaf3ff}
 @media(max-height:650px),(max-width:800px){.setupLine{padding:9px 0;gap:8px}.welcome{margin:4px auto}.welcomeTitle{margin:6px 0 14px}.welcome h2{font-size:22px}.welcome small{font-size:13px}.shortcuts{margin:6px 0}.sections{margin:6px 0}}
 .queueBar #sortJobs{width:auto;min-width:130px;max-width:180px}
@@ -187,7 +202,7 @@ function jobRows(){
  if(!jobs.length&&(!loc.path||acct!='已登入百度')){$('tools').innerHTML='';$('rows').innerHTML=welcome();return}
  let counts={all:jobs.length}
  for(let j of jobs)counts[state(j)]=(counts[state(j)]||0)+1
- let canPause=counts.active||counts.queued,canStart=counts.paused||counts.error
+ let canPause=counts.active||counts.queued,canStart=jobs.some(j=>!j.needsTransfer&&['paused','error'].includes(j.state))
  $('tools').innerHTML='<div class=tool><nav>'+Object.entries(labels).filter(([k])=>k!='error'||counts.error||filter=='error').map(([k,n])=>'<button onclick="setFilter(\''+k+'\')" class="'+(filter==k?'on':'')+'">'+n+' <small>'+(counts[k]||0)+'</small></button>').join('')+'</nav><div class=fill></div>'+(canStart?(canPause?round('全部繼續','play',"send('start')"):btn('全部繼續','play',"send('start')",'link')):'')+(canPause?btn('全部暫停','pause',"send('pause')",'link'):'')+'</div>'
  let a=jobs.filter(j=>(filter=='all'||state(j)==filter)&&matches(j.rel))
  if(!a.length){filteredJobs=[];$('rows').innerHTML=jobs.length?empty('search','沒有符合的任務','試試其他分類或關鍵字。',btn('顯示全部','','downloads()','link')):empty('cloud','從分享或網盤開始','按 Ctrl + V 貼上百度分享連結或 QR Code 截圖，也可以拖入圖片。','<div class=flex>'+btn('新增分享','plus','newShare()','blue')+btn('瀏覽我的網盤','folder','browse(currentPath())','plain')+'</div>');return}
@@ -204,14 +219,15 @@ function jobRows(){
  if(offset<=taskPage*250||groupStart>=(taskPage+1)*250)continue
  let safe=esc(id),fold=collapsed.has(id)
  if(arr.length>1&&filter=='all'&&!query){
- let busy=arr.some(j=>['active','queued'].includes(state(j))),resume=arr.some(j=>['paused','error'].includes(state(j))),total=sum(arr,'size'),pct=total?sum(arr,'bytes')*100/total:0
+ let busy=arr.some(j=>['active','queued'].includes(state(j))),resume=arr.some(j=>!j.needsTransfer&&['paused','error'].includes(state(j))),total=sum(arr,'size'),pct=total?sum(arr,'bytes')*100/total:0
  out.push('<div class="group flex"><button class=fill onclick="foldGroup(\''+safe+'\')"><i class="'+(fold?'':'rot')+'">'+ico('next')+'</i><span>'+esc(arr[0].title||'下載項目')+'</span></button><small>'+arr.length+' 個檔案　'+fmt(total)+'　'+(+pct.toFixed(1))+'%</small>'+(resume?round('繼續整批','play',"send('start',{batch:'"+safe+"'})"):'')+(busy?round('暫停整批','pause',"send('pause',{batch:'"+safe+"'})"):'')+'</div>')
  if(fold)continue
  }
  for(let j of arr.slice(Math.max(0,taskPage*250-groupStart),(taskPage+1)*250-groupStart)){
  let id=esc(j.uid),s=state(j),active=s=='active',act=active?'pause':s=='queued'?'front':s=='done'?'show':'start',pt=s=='done'?100:Math.min(99.9,100*j.bytes/Math.max(1,j.size)),msg=j.detail||labels[s]
- let op=round(({pause:'暫停',front:'優先下載',show:'顯示於資料夾',start:s=='error'?'重試':'繼續'})[act],({pause:'pause',front:'up',show:'folder',start:s=='error'?'reload':'play'})[act],"action('"+act+"','"+id+"')")
- out.push('<div class="row grid" data-job="'+id+'" draggable="'+(s=='queued'&&!jobSort)+'"><div class=file title="'+esc(j.rel)+'"><input aria-label="選取任務" type=checkbox '+(selectedJobs.has(j.uid)?'checked':'')+' onchange="this.checked?selectedJobs.add(this.closest(&quot;[data-job]&quot;).dataset.job):selectedJobs.delete(this.closest(&quot;[data-job]&quot;).dataset.job);paint()">'+doc(ext(j.rel))+'<div class="fill clip"><div class="name clip">'+esc(base(j.rel))+'</div><small>'+(s=='done'?fmt(j.size):fmt(j.bytes)+' / '+fmt(j.size))+'</small></div></div><div title="'+esc(msg)+'"><div class="flex status '+(active?'active':s=='error'?'error':'dim')+'"><span class="fill clip">'+esc(msg)+'</span><span class=num>'+Number(pt.toFixed(1))+'%</span></div><div class="progress '+(active||s=='done'?'':'off')+'"><i style="width:'+pt+'%"></i></div></div><div class="mono num">'+(j.speed?rate(j.speed):'—')+'</div><div class=mono>'+duration(j)+'</div><div class="flex end">'+op+round('更多','more',"detail('"+id+"')",'alt')+'</div></div>')
+ let op=j.needsTransfer&&s!='done'?round('重新轉存','cloud',"action('resave','"+id+"')"):round(({pause:'暫停',front:'優先下載',show:'顯示於資料夾',start:s=='error'?'重試':'繼續'})[act],({pause:'pause',front:'up',show:'folder',start:s=='error'?'reload':'play'})[act],"action('"+act+"','"+id+"')")
+ const reveal=active||s=='done'
+ out.push('<div class="row grid" data-job="'+id+'" '+(reveal?'data-reveal':'')+' draggable="'+(s=='queued'&&!jobSort)+'"><div class=file title="'+esc(j.rel)+'"><input aria-label="選取任務" type=checkbox '+(selectedJobs.has(j.uid)?'checked':'')+' onchange="this.checked?selectedJobs.add(this.closest(&quot;[data-job]&quot;).dataset.job):selectedJobs.delete(this.closest(&quot;[data-job]&quot;).dataset.job);paint()">'+doc(ext(j.rel))+'<div class="fill clip"><div class="name clip" '+(reveal?'role="button" tabindex="0" title="顯示於資料夾" aria-label="顯示於資料夾 '+esc(j.rel)+'"':'')+'>'+esc(base(j.rel))+'</div><small>'+(s=='done'?fmt(j.size):fmt(j.bytes)+' / '+fmt(j.size))+'</small></div></div><div title="'+esc(msg)+'"><div class="flex status '+(active?'active':s=='error'?'error':'dim')+'"><span class="fill clip">'+esc(msg)+'</span><span class=num>'+Number(pt.toFixed(1))+'%</span></div><div class="progress '+(active||s=='done'?'':'off')+'"><i style="width:'+pt+'%"></i></div></div><div class="mono num">'+(j.speed?rate(j.speed):'—')+'</div><div class=mono>'+duration(j)+'</div><div class="flex end">'+op+round('更多','more',"detail('"+id+"')",'alt')+'</div></div>')
  }
  }
  $('rows').innerHTML=out.join('')
@@ -223,13 +239,13 @@ function action(cmd,uid){closeM();send(cmd,{uid})}
 function detail(uid){currentDetail=uid;
  let j=jobs.find(x=>x.uid===uid);if(!j)return
  const a=(n,i,k)=>btn(n,i,"action('"+k+"','"+uid+"')",'option')
- dialog('detail','任務詳情','<div id=detailText class="note notice" data-state="'+j.state+'">'+detailHTML(j)+'</div>'+(j.state=='done'?a('開啟檔案','down','open')+a('顯示於資料夾','folder','show')+(j.available===false?'':a('重新下載為新檔案','reload','again')):state(j)=='active'||j.state=='queued'?a('暫停','pause','pause'):a('繼續下載','play','start'))+(j.link?a('複製分享連結與提取碼','copy','copyLink'):'')+btn('複製執行紀錄','log',"send('copy')",'option')+(state(j)!='active'?btn('移除任務','x',"removeDialog('"+uid+"')",'option error'):''))
+ dialog('detail','任務詳情','<div id=detailText class="note notice" data-state="'+j.state+'">'+detailHTML(j)+'</div>'+(j.state=='done'?a('開啟檔案','down','open')+a('顯示於資料夾','folder','show')+(j.available===false?'':a('重新下載為新檔案','reload','again')):state(j)=='active'||j.state=='queued'?a('暫停','pause','pause')+(state(j)=='active'?a('顯示於資料夾','folder','show'):''):j.needsTransfer?a('重新轉存','cloud','resave'):a('繼續下載','play','start'))+(j.link?a('複製分享連結與提取碼','copy','copyLink'):'')+btn('複製執行紀錄','log',"send('copy')",'option')+(state(j)!='active'?btn('移除任務','x',"removeDialog('"+uid+"')",'option error'):''))
 }
 function removeDialog(uid){dialog('remove','移除這筆任務？','<p>保留本機檔案、暫存檔及網盤副本。重選相同網盤檔案與本機位置，仍可接續有效的暫存檔。</p>',btn('取消','','closeM()','plain')+btn('移除任務','',"action('remove','"+uid+"')",'blue'))}
 function foot(){
  let v=sum(jobs,'speed'),n=jobs.filter(j=>state(j)=='active').length,total=sum(jobs,'size'),active=$('running')
  if(active)active.textContent=n
- $('summary').textContent=tab?'顯示 '+shown.length+' / '+nodes.length+' 項'+(quota?'　網盤已用 '+fmt(quota.used)+' / '+fmt(quota.total):''):'PanPocket 1.6.0 RC1　·　'+(jobs.length?fmt(sum(jobs,'bytes'))+' / '+fmt(total)+'　':'')+(loc.free>=0?'可用 '+fmt(loc.free):'')
+ $('summary').textContent=tab?'顯示 '+shown.length+' / '+nodes.length+' 項'+(quota?'　網盤已用 '+fmt(quota.used)+' / '+fmt(quota.total):''):'PanPocket 1.6.0 RC2　·　'+(jobs.length?fmt(sum(jobs,'bytes'))+' / '+fmt(total)+'　':'')+(loc.free>=0?'可用 '+fmt(loc.free):'')
  if(!tab)$('foot').innerHTML='<button class="flex monitor" title="下載效能" onclick="performanceView()">'+ico('speed')+'<b class=num>'+rate(v)+'</b><span class="dim hide">　'+n+' 筆下載中</span></button><div class="flex local">'+round('開啟下載位置','folder',"send('folder')")+'<span class="clip mono" title="'+esc(loc.path)+'">'+esc(loc.path||'尚未設定下載位置')+'</span>'+btn(loc.path?'更改':'選擇資料夾','',"send('choose')",'link')+round('複製路徑','copy',"send('copyPath')",'alt')+'</div>'
  else{
  let a=nodes.filter(x=>sel.has(x.Fid))
@@ -261,8 +277,9 @@ function openRecent(i){let r=places.recent[i];browse(r.path,'new',r.names)}
 const compare=new Intl.Collator('zh-Hant',{numeric:true,sensitivity:'base'})
 function sort(k){if(k==sortKey)asc=!asc;else{sortKey=k;asc=k!='Stamp'}last=null;paint()}
 function changeKind(v){kind=v;last=null;pageN=0;paint()}
+const nav=(ok,t,i,fn)=>ok?round(t,i,fn):'<button class=round disabled>'+ico(i)+'</button>'
 function cloudRows(){
- let pin=places.pins.includes(dir),nav=(ok,t,i,fn)=>ok?round(t,i,fn):'<button class=round disabled>'+ico(i)+'</button>'
+ let pin=places.pins.includes(dir)
  $('tools').innerHTML='<div class="tool crumb">'+nav(back.length,'上一頁','back',"browse(back.at(-1),'back')")+nav(forward.length,'下一頁','next',"browse(forward.at(-1),'next')")+round('上一層','up','browse(parentDir(currentPath()))')+round('重新整理','reload',"refresh()")+crumbs(dir,'up')+'</div><div class=tool><select style="width:auto;margin:0;padding:6px 8px;font-size:14px" onchange="changeKind(this.value)">'+types.map(x=>'<option '+(x==kind?'selected':'')+'>'+x+'</option>').join('')+'</select>'+btn(pin?'取消收藏':'收藏','star',"send('pin',{dir:currentPath()})",pin?'link':'')+btn('新增資料夾','plus','mkdir(false)')+'<div class=fill></div>'+btn('設為轉存位置','cloud',"send('default',{dir:currentPath()});toast('已記住轉存位置')",'link')+'</div>'+(tip?'<div class="flex hint"><span class=fill>'+esc(tip)+'</span>'+round('關閉','x',"tip='';paint()")+'</div>':'')
  shown=nodes.filter(f=>matches(f.Rel)&&(kind==types[0]||filetype(f)==kind)).sort((a,b)=>Number(b.Folder)-Number(a.Folder)||(asc?1:-1)*(sortKey=='Rel'?compare.compare(a.Rel,b.Rel):a[sortKey]-b[sortKey]))
  let heads=[['Rel','名稱'],['Size','大小'],['Stamp','修改日期']].map(([k,n])=>btn(n+(k==sortKey?(asc?' ↑':' ↓'):''),'',"sort('"+k+"')")).join('')
@@ -302,14 +319,23 @@ function gaps(names){
  return warn.join('；')
 }
 function partialSet(keys){let picked=new Set(keys);let v=new Set(nodes.filter(j=>!j.Folder&&picked.has(j.Fid)).map(j=>volume(j.Rel)).filter(Boolean));return nodes.filter(j=>!j.Folder&&!picked.has(j.Fid)&&v.has(volume(j.Rel)))}
-async function requestDownload(keys=[...sel]){
+async function requestDownload(keys=[...sel],excluded=new Set()){
  if(!keys.length)return
  wait('整理下載清單')
- try{let r=await api('expand',{dir,keys})
- dl={token:r.token,keys,count:r.files.length,size:sum(r.files,'Size'),gap:gaps(r.files.map(x=>x.Rel)),more:partialSet(keys)};analyse()
+ try{
+  let r=await api('expand',{dir,keys})
+  preview(r,keys,excluded)
  }catch(e){if(e.message=='已取消')closeM();else fail('無法建立清單',e)}
 }
-function completeSet(){requestDownload([...new Set([...dl.keys,...dl.more.map(f=>f.Fid)])])}
+function preview(r,keys,excluded=new Set()){
+ dl={token:r.token,files:r.files,keys,count:r.files.length,page:0,more:partialSet(keys),
+     checked:r.files.map(f=>!excluded.has(f.Fid))}
+ analyse()
+}
+function completeSet(){
+ const excluded=new Set(dl.files.filter((f,i)=>!dl.checked[i]).map(f=>f.Fid))
+ requestDownload([...new Set([...dl.keys,...dl.more.map(f=>f.Fid)])],excluded)
+}
 function analyse(){
  dl.plan=null;dl.error=''
  if(!loc.path)return destination()
@@ -318,31 +344,72 @@ function analyse(){
 }
 const results={done:'已完成',running:'已在排程',resume:'接續下載',queued:'恢復排程',new:'新增下載',conflict:'同名衝突',copy:'本機複製'}
 function tiles(a){return '<div class=tiles>'+a.map(([t,n])=>'<div><small>'+t+'</small><b class=num>'+n+'</b></div>').join('')+'</div>'}
-function destination(repair=false){
- const a=dl.plan?.rows||[],by=k=>a.filter(r=>r.status==k),groups=new Set(by('conflict').map(r=>r.family?.toLowerCase()).filter(Boolean))
+const reviewPageSize=200
+function toggleDownload(i,on){
+ if(i===-1)dl.checked.fill(on)
+ else dl.checked[i]=on
+ destination(false,true)
+}
+function changeReviewPage(n){dl.page+=n;destination(dl.repair)}
+function selectionIds(){return dl.checked.flatMap((yes,i)=>yes?[i]:[])}
+function destination(repair=false,keep=false){
+ const scroll=keep?$('reviewFiles').scrollTop:0,focus=keep?D.activeElement.id:'',top=keep?modal.scrollTop:0
+ const rows=dl.plan?.rows||dl.files.map(f=>({rel:f.Rel,size:f.Size,status:'pending',have:0}))
+ const a=rows.filter((r,i)=>dl.checked[i]),by=k=>a.filter(r=>r.status==k)
+ const conflicts=by('conflict'),canRepair=conflicts.length>0&&conflicts.every(r=>r.fixable)
+ dl.repair=repair=repair&&canRepair
+ const groups=new Set(conflicts.map(r=>r.family?.toLowerCase()).filter(Boolean))
  const separate=r=>!repair&&r.family&&groups.has(r.family.toLowerCase())
  const todo=a.filter(r=>separate(r)||!['running','done'].includes(r.status))
  const disk=sum(todo.filter(r=>separate(r)||r.status!='resume'),'size'),low=loc.free>=0&&loc.free<disk
  const need=todo.reduce((n,r)=>n+(['copy','done'].includes(r.status)&&(!separate(r)||r.canCopy!==false)?0:r.size-(separate(r)?0:r.have)),0)
- const counts=Object.keys(results).filter(k=>by(k).length).map(k=>results[k]+' '+by(k).length).join('　·　')
- let content=a.length?tiles([['已選 '+dl.count+' 項',fmt(dl.size)],['本次免下載',fmt(dl.size-need)],['本次需下載',fmt(need)]])+'<details class=checks><summary>'+counts+'</summary><section>'+a.map(r=>'<div><span class=clip title="'+esc(r.rel)+'">'+esc(r.rel)+'</span><b>'+(separate(r)?(['done','copy'].includes(r.status)&&r.canCopy!==false?'複製至新資料夾':'另存至新資料夾'):results[r.status]+(r.status=='resume'?' '+Math.floor(100*r.have/Math.max(1,r.size))+'%':''))+'</b></div>').join('')+'</section></details>':'<p>已選 '+dl.count+' 個檔案，共 '+fmt(dl.size)+'。請選擇本機下載位置。</p>'
- if(dl.more.length)content+='<div class="hint warn">同組還有 '+dl.more.length+' 個分卷未選。'+btn('選齊分卷','','completeSet()','link')+'</div>'
- else if(dl.gap)content+='<div class="hint warn">'+esc(dl.gap)+'，解壓縮可能失敗。</div>'
- if(by('conflict').length)content+='<div class="hint warn">'+(repair?'先保留 .bak 備份，再下載正確檔案。':groups.size?'分卷同名衝突，預設將已選同組分卷另存到新資料夾，保留原始檔名。':'同名檔案會另存，原檔保留。')+(dl.plan.canRepair?btn(repair?'改為另存':'改用智慧修復','','destination('+!repair+')','link'):'')+'</div>'
- content+=pathChoice(loc.path||'請先選擇下載資料夾',"send('choose')")+'<p>'+(dl.error?esc(dl.error):low?'可用空間不足，請改選位置。':loc.free<0?'':'可用 '+fmt(loc.free))+'</p>'
+ const size=sum(a,'size'),start=dl.page*reviewPageSize,end=Math.min(rows.length,start+reviewPageSize)
+ let content=tiles([['已選 '+a.length+' / '+rows.length+' 項',fmt(size)],['本次免下載',dl.plan?fmt(size-need):'—'],['本次需下載',dl.plan?fmt(need):'—']])
+ content+='<div class="flex reviewBar"><label class=flex><input id=reviewAll type=checkbox onchange="toggleDownload(-1,this.checked)">全選</label><small class=fill>只下載勾選的檔案</small>'
+ if(rows.length>reviewPageSize)content+=nav(start>0,'上一頁','back','changeReviewPage(-1)')+'<small>'+(start+1)+'–'+end+'</small>'+nav(end<rows.length,'下一頁','next','changeReviewPage(1)')
+ content+='</div><section id=reviewFiles aria-label="下載檔案清單">'
+ for(let i=start;i<end;i++){
+  const r=rows[i],cut=r.rel.lastIndexOf('/'),checked=dl.checked[i]
+  const status=!checked?'未選取':separate(r)?(['done','copy'].includes(r.status)&&r.canCopy!==false?'複製至新資料夾':'另存至新資料夾'):
+   (results[r.status]||'待比對')+(r.status=='resume'?' '+Math.floor(100*r.have/Math.max(1,r.size))+'%':'')
+  content+='<label class="flex reviewFile" title="'+esc(r.rel)+'"><input id=review'+i+' type=checkbox '+(checked?'checked':'')+' onchange="toggleDownload('+i+',this.checked)"><span class=fill><span>'+esc(r.rel.slice(cut+1))+'</span>'+(cut<0?'':'<small class=clip>'+esc(r.rel.slice(0,cut))+'</small>')+'</span><span class=reviewSize>'+fmt(r.size)+'<small>'+status+'</small></span></label>'
+ }
+ content+='</section>'
+ const families=new Set(a.map(r=>volume(r.rel)).filter(Boolean))
+ const omitted=rows.filter((r,i)=>!dl.checked[i]&&families.has(volume(r.rel))).length
+ const gap=gaps(a.map(r=>r.rel))
+ if(omitted)content+='<div class="hint warn">同組有 '+omitted+' 個分卷未勾選，解壓縮時可能需要補齊。</div>'
+ else if(gap)content+='<div class="hint warn">'+esc(gap)+'，解壓縮可能失敗。</div>'
+ if(dl.more.length&&families.size)content+='<div class="hint warn">原資料夾另有 '+dl.more.length+' 個分卷。'+btn('加入清單','','completeSet()','link')+'</div>'
+ if(conflicts.length)content+='<div class="hint warn">'+(repair?'先保留 .bak 備份，再下載勾選的檔案。':groups.size?'同組已勾選的分卷會另存到新資料夾，保留原始檔名。':'同名檔案會另存，原檔保留。')+(canRepair?btn(repair?'改為另存':'改用智慧修復','','destination('+!repair+')','link'):'')+'</div>'
+ content+=pathChoice(loc.path||'請先選擇下載資料夾',"send('choose')")+'<p>'+(dl.error?esc(dl.error):low?'可用空間不足，請減少勾選或更換位置。':loc.free<0?'':'可用 '+fmt(loc.free))+'</p>'
  let action=btn('取消','','closeM()','link')
- if(!a.length||low)action+=(dl.error?btn('重試','','analyse()','plain'):'')+btn('選擇資料夾','folder',"send('choose')",'blue')
+ if(!a.length)action+='<button disabled>請勾選檔案</button>'
+ else if(!dl.plan||low)action+=(dl.error?btn('重試','','analyse()','plain'):'')+btn('選擇資料夾','folder',"send('choose')",'blue')
  else{
-  if(by('new').length!=a.length)action+=btn('全部重新下載','','askAgain()','plain')
+  if(by('new').length!=a.length)action+=btn('重新下載所選','','askAgain()','plain')
   if(!todo.length){
    if(by('running').length)action+=btn('查看任務','','closeM();downloads()','blue')
    else action+=btn('開啟資料夾','folder',"closeM();send('folder')",'blue')
   }else action+=btn(repair?'確認備份並修復':need?'智慧下載 '+fmt(need):todo.every(r=>['done','copy'].includes(r.status))?'複製到此位置':'加入下載','', 'enqueue(false,'+repair+')','blue')
  }
- dialog('destination',a.length&&!todo.length?(by('running').length?'檔案已在排程或已完成':'全部檔案已完成，無需下載'):'下載至電腦',content,action)
+ dialog('destination','下載至電腦',content,action)
+ $('reviewAll').checked=a.length===rows.length
+ $('reviewAll').indeterminate=a.length>0&&a.length<rows.length
+ $('reviewFiles').scrollTop=scroll
+ if(focus)$(focus)?.focus({preventScroll:true})
+ modal.scrollTop=top
 }
-function askAgain(){dialog('again','全部重新下載？','<p>完整下載 '+dl.count+' 個檔案，共 '+fmt(dl.size)+'。分卷整組另存，同名檔案會保留。</p>',btn('返回','','destination()','plain')+btn('另存新檔','','enqueue(true)','blue'))}
-function enqueue(again,repair=false){dialog('adding','加入下載','<div class="flex note"><i class=spin></i>確認檔案與續傳進度…</div>','',true);send('enqueue',{id:dl.plan.id,again,repair})}
+function askAgain(){
+ const ids=selectionIds(),size=ids.reduce((n,i)=>n+dl.plan.rows[i].size,0)
+ dialog('again','重新下載所選檔案？','<p>完整下載 '+ids.length+' 個檔案，共 '+fmt(size)+'。已勾選的分卷會另存，同名檔案會保留。</p>',btn('返回','','destination()','plain')+btn('另存新檔','','enqueue(true)','blue'))
+}
+function enqueue(again,repair=false){
+ const ids=selectionIds()
+ if(!ids.length||!dl.plan)return
+ dialog('adding','加入下載','<div class="flex note"><i class=spin></i>確認檔案與續傳進度…</div>','',true)
+ send('enqueue',{id:dl.plan.id,ids,again,repair})
+}
 function newShare(){if(links.length)source();else addPage()}
 function addHere(){newShare();if(links.length){links[idx].dir=dir;source()}else nextPath=dir}
 let nextPath=''
@@ -394,10 +461,10 @@ async function createDir(p){
  try{await api('mkdir',{dir:d,name});if(p)await picker(join(d,name));else await browse(currentPath(),'stay')}
  catch(e){fail('無法建立資料夾',e,p?'pickView()':'closeM()')}
 }
-const presets=[['智慧調整',2,12,2],['省資源',1,3,1],['標準',2,4,2],['高速',2,6,2],['極速',3,8,4],['自訂']]
+const presets=[['智慧調整',2,16,2],['省資源',1,3,1],['標準',2,4,2],['高速',2,6,2],['極速',3,8,4],['自訂']]
 let draft=null,section=0,expanded=false
 function settings(start=0){
- draft={...prefs,local:loc.path,cloud:places.cloud,cleanup:false,revision:2}
+ draft={...prefs,local:loc.path,cloud:places.cloud,cleanup:false,revision:3}
  section=start;expanded=false;renderSettings()
 }
 function row(text,control){return '<label class=field><span class=fill>'+text+'</span>'+control+'</label>'}
@@ -428,7 +495,7 @@ function renderSettings(chosen){
  }else if(section==2){
  body='<small>預設網盤轉存位置</small>'+pathChoice(draft.cloud,"chooseCloud(true)")+toggle('remember','保持百度登入')+'<p>目前狀態　'+esc(acct)+'。登出後將隱藏此帳號的任務與收藏。</p>'+btn(acct=='已登入百度'?'管理帳號':'登入百度','user','manageFromSettings()','plain')
  }else{
- body='<div class="appAbout flex">'+logo+'<div><b>PanPocket</b><small>1.6.0 RC1　·　Windows x64</small></div></div>'+btn('檢查更新','reload',"$('versionInfo').textContent='檢查中…';send('update')",'option')+'<small id=versionInfo></small>'+btn('GitHub 發行版本','down',"send('project',{id:'releases'})",'option')+btn('意見回報','log',"send('project',{id:'issues'})",'option')+btn('開源元件與授權','folder',"send('licenses')",'option')
+ body='<div class="appAbout flex">'+logo+'<div><b>PanPocket</b><small>1.6.0 RC2　·　Windows x64</small></div></div>'+btn('檢查更新','reload',"$('versionInfo').textContent='檢查中…';send('update')",'option')+'<small id=versionInfo></small>'+btn('GitHub 發行版本','down',"send('project',{id:'releases'})",'option')+btn('意見回報','log',"send('project',{id:'issues'})",'option')+btn('開源元件與授權','folder',"send('licenses')",'option')
  }
  dialog('settings','設定',nav+'<div class=settingPane>'+body+'</div>',btn('取消','','closeM()','plain')+btn('儲存設定','','savePrefs()','blue'))
 }
@@ -474,8 +541,23 @@ setInterval(()=>{const v=sum(jobs,'speed');samples.push(v);if(jobs.some(j=>j.sta
 D.addEventListener('pointerdown',e=>{press=!!e.target.closest('article,aside,#tools,footer')})
 function release(){press=false;if(dirty)setTimeout(paint,0)}
 D.addEventListener('pointerup',release);D.addEventListener('pointercancel',release);window.addEventListener('blur',release)
-$('rows').onclick=e=>{let x=e.target.closest('[data-file]');if(!x||e.target.closest('button'))return;tick(+x.dataset.file,e)}
-$('rows').ondblclick=e=>{if(e.target.closest('button,input'))return;let x=e.target.closest('[data-file]'),id=e.target.closest('[data-job]')?.dataset.job;if(x){let f=shown[+x.dataset.file];if(f.Folder)browse(f.Remote);else single(+x.dataset.file)}if(id&&jobs.some(j=>j.uid==id&&j.state=='done'))action('open',id)}
+$('rows').onclick=e=>{
+ if(e.target.closest('button'))return
+ const cloud=e.target.closest('[data-file]')
+ if(cloud)return tick(+cloud.dataset.file,e)
+ const item=e.target.closest('[data-reveal]')
+ if(item&&e.detail<=1&&!e.target.closest('input'))send('show',{uid:item.dataset.job})
+}
+$('rows').onkeydown=e=>{
+ if((e.key=='Enter'||e.key==' ')&&!e.repeat&&e.target.matches('[data-reveal] .name')){
+  e.preventDefault();send('show',{uid:e.target.closest('[data-job]').dataset.job})
+ }
+}
+$('rows').ondblclick=e=>{
+ if(e.target.closest('button,input'))return
+ const x=e.target.closest('[data-file]')
+ if(x){let f=shown[+x.dataset.file];if(f.Folder)browse(f.Remote);else single(+x.dataset.file)}
+}
 $('rows').oncontextmenu=e=>{let x=e.target.closest('[data-file]');if(x){e.preventDefault();return editMenu(+x.dataset.file,e)}let id=e.target.closest('[data-job]')?.dataset.job;if(id){e.preventDefault();detail(id)}}
 Object.assign(icons,{pencil:'M15 5l4 4M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15z',trash:'M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6',move:'M3 18V6h7l2 2h9v11H3z M8 14h8m-3-3 3 3-3 3'})
 let editing=[]
@@ -487,12 +569,16 @@ function taskBar(a){
  let all=n==a.length&&n>0
  let b='<div class="flex queueBar"><input aria-label="全選目前任務" type=checkbox '+(all?'checked':'')+' onchange="markJobs(this.checked)">'
  b+=n?'<b>已選 '+n+' 項</b>'+btn('暫停所選','pause',"bulk('pause')",'link')+btn('繼續所選','play',"bulk('start')",'link')+btn('移除所選','trash',"bulk('remove')",'dangerLink')+btn('取消選取','','selectedJobs.clear();paint()','link'):
- '<select id=sortJobs onmousedown="sortOpen=true" aria-label="任務排序" onchange="sortOpen=false;jobSort=+this.value;taskPage=0;paint()">'+['排程順序','最新加入','檔案名稱','檔案大小','下載進度','剩餘時間'].map((x,i)=>'<option value='+i+' '+(jobSort==i?'selected':'')+'>'+x+'</option>').join('')+'</select><div class=fill></div>'+(jobs.some(j=>j.state=='error')?btn('重試全部失敗','reload',"bulk('retry')",'link'):'')+(jobs.some(j=>j.state=='done')?btn('清除已完成','trash',"bulk('clear')",'link'):'')
+ '<select id=sortJobs onmousedown="sortOpen=true" aria-label="任務排序" onchange="sortOpen=false;jobSort=+this.value;taskPage=0;paint()">'+['排程順序','最新加入','檔案名稱','檔案大小','下載進度','剩餘時間'].map((x,i)=>'<option value='+i+' '+(jobSort==i?'selected':'')+'>'+x+'</option>').join('')+'</select><div class=fill></div>'+(jobs.some(j=>!j.needsTransfer&&j.state=='error')?btn('重試全部失敗','reload',"bulk('retry')",'link'):'')+(jobs.some(j=>j.state=='done')?btn('清除已完成','trash',"bulk('clear')",'link'):'')
  return b+'</div>'
 }
 function markJobs(yes){selectedJobs=new Set(yes?filteredJobs.map(j=>j.uid):[]);paint()}
 function bulk(k){
- let a=k=='retry'?jobs.filter(j=>j.state=='error'):k=='clear'?jobs.filter(j=>j.state=='done'):filteredJobs.filter(j=>selectedJobs.has(j.uid))
+ let a=k=='retry'?jobs.filter(j=>!j.needsTransfer&&j.state=='error'):k=='clear'?jobs.filter(j=>j.state=='done'):filteredJobs.filter(j=>selectedJobs.has(j.uid))
+ if(k=='start'){
+  if(a.some(j=>j.needsTransfer))toast('舊版分享任務請個別點選「重新轉存」。')
+  a=a.filter(j=>!j.needsTransfer)
+ }
  if(!a.length)return
  let keys=a.map(j=>j.uid)
  if(k=='clear'||k=='remove'){
@@ -701,7 +787,8 @@ function receive({type,value:v}){
  case 'plan':if(mode=='analysis'){dl.plan=v;destination()}break
  case 'planError':if(v=='分析已取消')closeM();else {dl.plan=null;dl.error=v;destination()};break
  case 'matching':if($('busyText'))$('busyText').textContent='正在核對第 '+v+' / '+dl.count+' 個檔案…';break
- case 'enqueued':avoided+=v.saved||0;closeM();downloads();toast('已加入 '+v.count+' 項'+(v.skipped?'，略過 '+v.skipped+' 個重複項目':''));break
+ case 'enqueued':
+ dl=null;avoided+=v.saved||0;closeM();downloads();toast('已加入 '+v.count+' 項'+(v.skipped?'，略過 '+v.skipped+' 個重複項目':''));break
  case 'queueError':fail('暫時無法加入下載',v,'analyse()');break
  case 'unlock':if(mode=='adding'){let t=pop.hidden?'':pop.textContent;destination();if(t)toast(t)}break
  }

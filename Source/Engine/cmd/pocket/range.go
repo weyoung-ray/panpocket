@@ -299,7 +299,7 @@ func download(parent context.Context, q req, c *http.Client, u string) error {
 	opts := tune{q.Threads, q.Span, q.Limit, q.Smart}.norm()
 	cur := opts.Threads
 	if opts.Smart {
-		cur = min(6, cur)
+		cur = min(8, cur)
 	}
 	var lim limiter
 	lim.set(opts.Limit)
@@ -425,7 +425,7 @@ func download(parent context.Context, q req, c *http.Client, u string) error {
 			lim.set(opts.Limit)
 			cur = opts.Threads
 			if opts.Smart {
-				cur = min(6, cur)
+				cur = min(8, cur)
 			}
 			compareAt = time.Now()
 			prevRate = 0

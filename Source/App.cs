@@ -11,7 +11,7 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Runtime.InteropServices;
-[assembly:System.Reflection.AssemblyVersion("1.6.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.6.0.2")]
 [assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly:System.Reflection.AssemblyProduct("PanPocket")]
 static class LogUI {
@@ -165,12 +165,12 @@ static class Program { public static readonly EventWaitHandle Wake=new EventWait
    string phase="準備可攜資料夾";
    try{
     Engine.Prepare();
-    Engine.Exe=Engine.Binary("BaiduPCS-Go.exe","5896e5eec18bbdad0c0de56692ccfe80fe05e9106b370f2f98479bccd2daf6b5");
+    Engine.Exe=Engine.Binary("BaiduPCS-Go.exe","06c945fc1a0f7d02ea0b6fc383e73916933480ff3fb9ddd24fe87141055418cc");
     phase="載入執行紀錄與路徑元件";
     StartupCheck();
     phase="檢查相依檔案";
     if(check){
-     Engine.Binary("BaiduPCS-Go.exe","5896e5eec18bbdad0c0de56692ccfe80fe05e9106b370f2f98479bccd2daf6b5");
+     Engine.Binary("BaiduPCS-Go.exe","06c945fc1a0f7d02ea0b6fc383e73916933480ff3fb9ddd24fe87141055418cc");
      Engine.Binary("dwebp.exe","ee66951df0f868f0c41f49fcc2d0fc53072912b7357836317ca177cbae5eb343");
      Console.WriteLine("OK "+Engine.RunDir);Console.WriteLine(Engine.Recall());return 0;
     }
@@ -186,7 +186,7 @@ static class Program { public static readonly EventWaitHandle Wake=new EventWait
      string details=(cause is TypeLoadException||cause is MissingMethodException)?cause.Message:
       cause is System.IO.FileNotFoundException&&cause.Message.StartsWith("缺少 ")?cause.Message:"";
      MessageBox.Show("無法啟動，階段為「"+phase+"」。\n"+hint+"\n\n"+cause.GetType().Name+
-       "   0x"+cause.HResult.ToString("X8")+"\n"+details,"PanPocket 1.6.0");
+       "   0x"+cause.HResult.ToString("X8")+"\n"+details,"PanPocket 1.6.0 RC2");
     }
     return 1;
    }
@@ -227,7 +227,7 @@ class Pocket:Form{
   return len>0?dst.ToString():src;
  }
  public Pocket(){
-  Text="PanPocket   ·   1.6.0 RC1";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+  Text="PanPocket   ·   1.6.0 RC2";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
   Font=new Font("Microsoft JhengHei UI",10);StartPosition=FormStartPosition.CenterScreen;
   AutoScaleMode=AutoScaleMode.None;BackColor=Color.White;
   db=new Store(Path.Combine(Engine.Home,"tasks.sqlite"));
@@ -369,7 +369,7 @@ class Pocket:Form{
  async Task CheckUpdates(){
   try{
    using(var client=new System.Net.Http.HttpClient()){
-    client.Timeout=TimeSpan.FromSeconds(12);client.DefaultRequestHeaders.UserAgent.ParseAdd("PanPocket/1.6.0");
+    client.Timeout=TimeSpan.FromSeconds(12);client.DefaultRequestHeaders.UserAgent.ParseAdd("PanPocket/1.6.0-rc.2");
     var res=await client.GetAsync("https://api.github.com/repos/weyoung-ray/panpocket/releases/latest");
     if((int)res.StatusCode==404){Send("update","目前沒有可取得的正式版本。");return;}
     res.EnsureSuccessStatusCode();
@@ -561,7 +561,8 @@ class Pocket:Form{
    if(scanning.stop&&!submitted)throw new OperationCanceledException();
    if(m.cmd=="expand"){
     if(files.Length==0)throw new IOException("沒有可下載的項目。");
-    catalog=files;catalogDir=m.dir;catalogId=token=Guid.NewGuid().ToString("N");
+    foreach(var f in files)f.KeepFolder(m.dir,places);
+    plan=null;catalog=files;catalogDir=m.dir;catalogId=token=Guid.NewGuid().ToString("N");
    }
    if(m.cmd=="saveall"&&!submitted)throw new IOException("沒有收到轉存結果。");
   }catch(Exception e){
@@ -612,7 +613,7 @@ class Pocket:Form{
     if(synced)Publish();
     plan=value;
     Journal.Event("analysis "+String.Join(" ",plan.rows.GroupBy(r=>r.status).Select(g=>g.Key+"="+g.Count())));
-    Send("plan",new{id=plan.id,canRepair=plan.CanRepair(),rows=plan.rows.Select(r=>r.Public()).ToArray()});
+    Send("plan",new{id=plan.id,rows=plan.rows.Select(r=>r.Public()).ToArray()});
    }catch(OperationCanceledException){Send("planError","分析已取消");}
    catch(Exception e){Journal.Fault("analysis",e);Send("planError",e.Message);}
    finally{analysis=null;}
@@ -627,13 +628,14 @@ class Pocket:Form{
   adding=true;
   try{
    int skipped;long saved,need;
-   plan.repair=m.repair&&!m.again;
-   var pending=plan.Apply(m.again,jobs,places,catalogDir,out skipped,out saved,out need);
+   var selected=plan.Selected(m.ids);
+   selected.repair=m.repair&&!m.again;
+   var pending=selected.Apply(m.again,jobs,places,catalogDir,out skipped,out saved,out need);
    long available=-1;try{available=new DriveInfo(Path.GetPathRoot(dest)).AvailableFreeSpace;}catch{}
    if(available>=0&&need>available)throw new IOException("空間不足，請減少勾選或更換資料夾。");
-   var changes=pending.Concat(plan.completed).ToList();
+   var changes=pending.Concat(selected.completed).ToList();
    var ids=new HashSet<string>(changes.Select(x=>x.uid));
-   try{plan.Backup();db.Batch(()=>{foreach(var j in changes)Save(j);});}catch{plan.Undo();throw;}
+   try{selected.Backup();db.Batch(()=>{foreach(var j in changes)Save(j);});}catch{selected.Undo();throw;}
 
    jobs.RemoveAll(j=>ids.Contains(j.uid));resumeLater.RemoveAll(j=>ids.Contains(j.uid));
    jobs.AddRange(changes);jobs.Sort((a,b)=>a.order.CompareTo(b.order));avoided+=saved;plan=null;catalog=null;
@@ -641,16 +643,17 @@ class Pocket:Form{
    Send("enqueued",new{count=pending.Count,skipped,saved});Pump();
   }finally{adding=false;}
  }
+ const int SmartConnections=32;
  int Budget(Job j){
   if(!prefs.smart)return prefs.threads;
   var group=jobs.Where(x=>running.ContainsKey(x.uid)&&!running[x.uid].stop).ToList();
   if(group.Count==0)return prefs.threads;
-  int v=Math.Min(prefs.threads,24/group.Count);
+  int v=Math.Min(prefs.threads,SmartConnections/group.Count);
   if(group.Count>1&&prefs.limit==0){
    var busy=group.Where(x=>x.size-x.bytes>64L*1024*1024).ToList();
    if(busy.Count>0&&busy.Count<group.Count){
     if(!busy.Contains(j))return Math.Min(v,2);
-    v=Math.Min(prefs.threads,(24-2*(group.Count-busy.Count))/busy.Count);
+    v=Math.Min(prefs.threads,(SmartConnections-2*(group.Count-busy.Count))/busy.Count);
    }
   }
   return Math.Max(1,v);
@@ -673,7 +676,7 @@ class Pocket:Form{
  void Pump(){
   if(closing||session.Length==0)return;
   while(running.Count<prefs.parallel){
-   var j=jobs.FirstOrDefault(x=>x.state=="queued"&&!running.ContainsKey(x.uid));
+   var j=jobs.FirstOrDefault(x=>!x.direct&&x.state=="queued"&&!running.ContainsKey(x.uid));
    if(j==null)break;
    var c=new Stopper();running.Add(j.uid,c);j.state="active";j.detail="正在連線";j.tuned=j.active=j.target=j.ceiling=j.nodes=j.retries=j.swaps=0;RunOne(j,c);
   }
@@ -742,11 +745,19 @@ class Pocket:Form{
  void ControlJobs(Message m){
   if(!Auth()||closing)return;
   if(m.cmd=="moveQueue"){MoveQueue(m);return;}
+  if(m.cmd=="show"){
+   var item=jobs.FirstOrDefault(j=>j.uid==m.uid);
+   if(item!=null&&(item.state=="active"||item.state=="pausing"||item.state=="done"))
+    Process.Start(new ProcessStartInfo("explorer.exe",item.ExplorerArguments()){UseShellExecute=false});
+   return;
+  }
   if(m.uid==""&&m.keys.Length==0&&m.cmd!="pause"&&m.cmd!="start")return;
-  if(m.cmd=="again"||m.cmd=="copyLink"){
+  if(m.cmd=="again"||m.cmd=="copyLink"||m.cmd=="resave"){
    var job=jobs.First(x=>x.uid==m.uid);
    string code=Vault.Read(job.secret);
    if(m.cmd=="copyLink"){Clipboard.SetText(new Share{Id=job.share,Code=code}.BrowserUrl());Toast("已複製分享連結"+(code==""?"":"與提取碼"));return;}
+   if(m.cmd=="resave"&&job.direct){Add(new Share{Id=job.share,Code=code}.BrowserUrl());return;}
+   if(job.direct||m.cmd=="resave")return;
    if(job.state!="done"||!Destination()||!Auth())return;
    if(!job.clean&&job.remote=="")throw new IOException("請重新加入分享。");
    var copy=new Job{created=DateTime.UtcNow.Ticks,share=job.share,secret=job.secret,source=job.source,fid=job.fid,dir=job.clean?"/PanPocket/"+Guid.NewGuid().ToString("N"):job.dir,remote=job.clean?"":job.remote,cloudid=job.clean?"":job.cloudid,root=Engine.EncodeDestination(dest),rel=job.source,size=job.size,order=jobs.Max(x=>x.order)+1,stamp=job.stamp,digest=job.digest,title=job.title,batch=Guid.NewGuid().ToString("N")};
@@ -767,13 +778,12 @@ class Pocket:Form{
   if(m.cmd=="remove"&&group.Any(j=>running.ContainsKey(j.uid))){Toast("請先暫停所選任務再移除。");return;}
   db.Batch(()=>{foreach(var j in group){
    if(m.cmd=="pause"){resumeLater.Remove(j);Pause(j);if(j.state=="paused"){j.detail="";Save(j);}}
-   else if(m.cmd=="start"&&(j.state=="paused"||j.state=="error")){j.state="queued";j.detail="";Save(j);}
+   else if(m.cmd=="start"&&!j.direct&&(j.state=="paused"||j.state=="error")){j.state="queued";j.detail="";Save(j);}
    else if(m.cmd=="front"&&j.state=="queued"){jobs.Remove(j);j.order=jobs.Min(x=>(long?)x.order)??1;j.order--;jobs.Insert(0,j);Save(j);}
    else if(m.cmd=="remove"&&!running.ContainsKey(j.uid)){db.Drop("task"+j.uid);jobs.Remove(j);}
-   else if(m.cmd=="open"||m.cmd=="show"){
+   else if(m.cmd=="open"){
     string f=j.Target();if(!File.Exists(f))throw new IOException("找不到此檔案。");
-    if(m.cmd=="show")Process.Start("explorer.exe","/select,\""+f+"\"");
-    else if(Regex.IsMatch(f,@"\.(pdf|txt|jpg|png|jpeg|webp|mp4|mkv|avi|mp3|flac|wav|epub)$",RegexOptions.IgnoreCase))Process.Start(new ProcessStartInfo(f){UseShellExecute=true});
+    if(Regex.IsMatch(f,@"\.(pdf|txt|jpg|png|jpeg|webp|mp4|mkv|avi|mp3|flac|wav|epub)$",RegexOptions.IgnoreCase))Process.Start(new ProcessStartInfo(f){UseShellExecute=true});
     else Process.Start("explorer.exe","/select,\""+f+"\"");
    }
   }});
@@ -812,7 +822,7 @@ class Pocket:Form{
     case "project":Process.Start(new ProcessStartInfo(Repo+(m.id=="issues"?"/issues":m.id=="releases"?"/releases":"")){UseShellExecute=true});break;
     case "save":try{SaveOptions(m);}catch(Exception x){Journal.Fault("save settings",x);Send("saveFailed","無法儲存，請確認路徑可寫入及開機啟動權限。");}break;
     case "moveQueue":
-    case "again":case "copyLink":case "pause":case "start":case "front":case "remove":case "open":case "show":ControlJobs(m);break;
+    case "again":case "resave":case "copyLink":case "pause":case "start":case "front":case "remove":case "open":case "show":ControlJobs(m);break;
    }
   }catch(Exception e){Error(e);}
  }

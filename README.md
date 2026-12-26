@@ -1,26 +1,27 @@
-# PanPocket 1.6.0 RC1
+# PanPocket 1.6.0 RC2
 
 [繁體中文完整說明](README.txt) · [简体中文](README.zh-CN.md) · [English](README.en.md)
 
-Windows 10 / 11 x64 的百度網盤下載工具。貼上分享文字或 QR Code 截圖，先整份轉存，再選擇要下載到電腦的檔案。也能從「我的網盤」直接選取。
+Windows 10 / 11 x64 的百度網盤下載工具。分享連結會先整份轉存到網盤，確認下載時可逐檔勾選。也可以從「我的網盤」選取已有的檔案。
 
-**[下載 PanPocket 1.6.0 RC1 · Windows x64 免安裝版（4.93 MiB）](https://github.com/weyoung-ray/panpocket/releases/download/v1.6.0-rc.1/PanPocket-1.6.0-RC1.zip)**
+**[下載 PanPocket 1.6.0 RC2 · Windows x64 免安裝版](https://github.com/weyoung-ray/panpocket/releases/download/v1.6.0-rc.2/PanPocket-1.6.0-RC2.zip)**
 
-原始 RC1 尚未簽章，Windows 可能顯示「不明的發行者」。請核對 SHA-256，分享時請寄下載頁連結。
+RC2 附 [GitHub 建置來源證明](SIGNING.md#build-provenance) 與 SHA-256。主程式未加上 Windows 數位簽章，Windows 可能顯示「不明的發行者」。
 
-後續附有 [GitHub 建置來源證明](SIGNING.md#build-provenance) 的版本，可從發布頁核對 ZIP 對應的原始碼及建置紀錄。原始 RC1 僅提供 SHA-256。
+[Release & SHA-256](https://github.com/weyoung-ray/panpocket/releases/tag/v1.6.0-rc.2) · [Code signing policy](SIGNING.md) · [Privacy](PRIVACY.md) · [MIT](LICENSE) · [Windows CI](https://github.com/weyoung-ray/panpocket/actions/workflows/portable.yml)
 
-[Release & SHA-256](https://github.com/weyoung-ray/panpocket/releases/tag/v1.6.0-rc.1) · [Code signing policy](SIGNING.md) · [Privacy](PRIVACY.md) · [MIT](LICENSE) · [Windows CI](https://github.com/weyoung-ray/panpocket/actions/workflows/portable.yml)
+[發行版本](https://github.com/weyoung-ray/panpocket/releases) · [回報問題](https://github.com/weyoung-ray/panpocket/issues/new?template=bug_report.md) · [SHA-256](https://github.com/weyoung-ray/panpocket/releases/download/v1.6.0-rc.2/PanPocket-1.6.0-RC2.zip.sha256)
 
-[發行版本](https://github.com/weyoung-ray/panpocket/releases) · [回報問題](https://github.com/weyoung-ray/panpocket/issues/new?template=bug_report.md) · [SHA-256](dist/PanPocket-1.6.0-RC1.zip.sha256)
-
-這是公開測試版。請下載上方的 `PanPocket-1.6.0-RC1.zip`。GitHub 的「Code → Download ZIP」是專案原始碼。
+這是公開測試版。請下載上方的 `PanPocket-1.6.0-RC2.zip`。GitHub 的「Code → Download ZIP」是專案原始碼。
 
 ## 開始使用
 
 1. 完整解壓縮到可寫入的資料夾，執行 PanPocket.exe。需 .NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。
 2. 登入百度並選擇電腦上的下載資料夾。按 Ctrl + V 或開啟「我的網盤」。
-3. 確認轉存位置與選取項目。檢查本機比對結果，再啟動下載。
+3. 按「轉存後選檔」，在網盤選擇項目後按「下載所選項目」。在確認頁逐檔勾選，核對容量和續傳進度後開始下載。
+4. 選擇 `C:\temp` 作為下載位置，單獨選取 `sample` 裡的 `1.rar`，會存到 `C:\temp\sample\1.rar`。點下載中或已完成的檔案可開啟所在資料夾。
+
+智慧調整預設同時下載 2 檔，每檔最多 16 條連線，合計最多 32 條。自訂固定連線數會沿用。
 
 ## 更新
 

@@ -31,5 +31,5 @@ jobs:
           $stage = Join-Path $env:RUNNER_TEMP portable
           New-Item -ItemType Directory $stage
           Copy-Item -Path PanPocket.exe,BaiduPCS-Go.exe,dwebp.exe,*.dll,README*,CHANGELOG.md,Licenses,Source -Destination $stage -Recurse
-          Compress-Archive -Path "$stage/*" -DestinationPath PanPocket-1.6.0-RC1.zip
-          Get-FileHash PanPocket-1.6.0-RC1.zip
+          Compress-Archive -Path "$stage/*" -DestinationPath PanPocket-1.6.0-RC2.zip
+          Get-FileHash PanPocket-1.6.0-RC2.zip

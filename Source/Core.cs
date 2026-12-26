@@ -27,7 +27,7 @@ static class Journal {
   Event(stage+" "+e.GetType().Name+" HRESULT=0x"+e.HResult.ToString("X8"));
  }
  public static string Text(){
-  lock(lines)return "PanPocket 1.6.0 RC1 x64 | Pocket Engine 1.6.0 | OS "+Environment.OSVersion.Version+" | CLR "+Environment.Version+
+  lock(lines)return "PanPocket 1.6.0 RC2 x64 | Pocket Engine 1.6.0 | OS "+Environment.OSVersion.Version+" | CLR "+Environment.Version+
     "\r\n"+String.Join("\r\n",lines.ToArray());
  }
 }
@@ -191,12 +191,40 @@ class Preferences{
    else if(threads!=12)smart=false;
    revision=1;
   }
+  if(revision<3){
+   if(smart&&parallel==2&&threads==12)threads=16;
+   revision=3;
+  }
   if(span!=1&&span!=2&&span!=4)span=2;
   parallel=Math.Max(1,Math.Min(5,parallel));threads=Math.Max(1,Math.Min(16,threads));limit=Math.Max(0,Math.Min(1000000,limit));}
 }
 class Recent{public string path="",when="",share="",secret="";public string[] names=new string[0];}
 class Places{public string cloud="/PanPocket";public string[] pins=new string[0];public Recent[] recent=new Recent[0];}
 class Entry{
+ // Expand already supplies the path below the selected directory. Reattach
+ // the original share root when browsing inside it, never the staging folder.
+ public void KeepFolder(string dir,Places places){
+  if(dir.TrimEnd('/')+"/"+Rel!=Remote)throw new IOException("網盤路徑已變更，請重新整理。");
+  foreach(var recent in places.recent){
+   var prefix=recent.path.TrimEnd('/')+"/";
+   if(!Remote.StartsWith(prefix,StringComparison.Ordinal))continue;
+   var relative=Remote.Substring(prefix.Length);
+   var first=relative.Split('/')[0];
+   if(recent.names.Contains(first,StringComparer.Ordinal)){
+    Rel=relative;
+    return;
+   }
+  }
+  if(dir=="/"||dir=="/PanPocket"||dir==places.cloud)return;
+  // Keep nested folders under the save location even after history expires.
+  foreach(var root in new[]{places.cloud,"/PanPocket"}){
+   if(root!="/"&&dir.StartsWith(root+"/",StringComparison.Ordinal)){
+    Rel=Remote.Substring(root.Length+1);
+    return;
+   }
+  }
+  if(!Rel.Contains("/"))Rel=dir.Substring(dir.LastIndexOf('/')+1)+"/"+Rel;
+ }
  public bool Folder=false;
  public string Digest="";
  public long Stamp=0;
@@ -229,7 +257,20 @@ class Job{
  public string uid=Guid.NewGuid().ToString("N"),share="",source="",cloudid="",secret="",dir="",remote="",fid="",root="",rel="",state="queued",detail="";
  public long bytes,size,speed,order;
  public bool clean=false;
+ // Read-only compatibility flag for jobs created by the short-lived preview.
+ public bool direct=false;
  public string Target(){return Local(root,rel);}
+ public string ExplorerArguments(){
+  string file=Target(),parent=Path.GetDirectoryName(file);
+  bool active=state=="active"||state=="pausing";
+  if(!Directory.Exists(parent)){
+   if(!active||!Directory.Exists(Path.Combine(Engine.Root,root)))throw new IOException("找不到這筆任務的儲存資料夾。");
+   Directory.CreateDirectory(parent);
+  }
+  if(File.Exists(file))return "/select,\""+file+"\"";
+  if(active&&File.Exists(file+".partial"))return "/select,\""+file+".partial\"";
+  return "\""+parent.TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar+".\"";
+ }
  public static string Local(string root,string rel){
   if(String.IsNullOrWhiteSpace(root)||String.IsNullOrWhiteSpace(rel)||rel.Contains("\\"))throw new InvalidDataException("檔名或路徑無效。");
   var dir=Path.GetFullPath(Path.Combine(Engine.Root,root));
@@ -240,9 +281,15 @@ class Job{
   }
   return dir;
  }
- public object Public(){return new {uid,created,active,target,ceiling,nodes,retries,swaps,tuned,span,applied,rel,state,bytes,size,speed,detail,batch,title,link=share!="",available=remote!=""||clean,root=Path.Combine(Engine.Root,root)};}
+ public object Public(){return new {uid,created,active,target,ceiling,nodes,retries,swaps,tuned,span,applied,rel,state,bytes,size,speed,detail,batch,title,link=share!="",needsTransfer=direct,available=!direct&&(remote!=""||clean),root=Path.Combine(Engine.Root,root)};}
  public void Restore(){
   speed=applied=0;active=target=ceiling=nodes=retries=swaps=tuned=span=0;
+  if(direct){
+   remote=dir=cloudid=localFrom="";clean=false;
+   if(title=="分享直接下載")title="先前的分享";
+   if(state!="done"){state="error";detail="請先轉存分享，再從網盤選檔。";}
+   return;
+  }
   if(state=="queued"||state=="active"||state=="pausing"||state=="retry"){state="paused";detail="上次未完成";}
 
  }
@@ -351,7 +398,7 @@ static class Upgrade{
     j.batch=legacy[k];j.title="舊版任務";
    }
    var prior=j.state;j.Restore();
-   if(j.detail=="上次未完成"&&prefs.resume)resumeLater.Add(j);
+   if(!j.direct&&j.detail=="上次未完成"&&prefs.resume)resumeLater.Add(j);
    if(old||prior!=j.state)changes.Add(j);
   }
   if(changes.Count>0)db.Batch(()=>{foreach(var j in changes)db.Put("task"+j.uid,j);});
@@ -369,7 +416,7 @@ class Candidate{
  public Job old;
  public string rel="",status="",signature="";
  public long have;
- public object Public(){return new {rel,status,have,size=file.Size,canCopy=Regex.IsMatch(file.Digest??"","^[a-fA-F0-9]{32}$"),family=Plan.Family(rel)};}
+ public object Public(){return new {rel,status,have,fixable,size=file.Size,canCopy=Regex.IsMatch(file.Digest??"","^[a-fA-F0-9]{32}$"),family=Plan.Family(rel)};}
 }
 class Plan{
  public string id=Guid.NewGuid().ToString("N"),root="",token="";
@@ -381,6 +428,15 @@ class Plan{
  public static string Family(string rel){
   var m=Regex.Match(rel,@"^(.+)\.part[0-9]+\.(?:exe|rar|7z|zip)$|^(.+\.(?:rar|zip|7z))\.[0-9]{3,}$",RegexOptions.IgnoreCase);
   return m.Success?(m.Groups[1].Success?m.Groups[1].Value:m.Groups[2].Value):"";
+ }
+ // Indices refer only to this immutable, token-bound preview. Keep the original
+ // intact for re-analysis or retry. All downstream effects use this subset.
+ public Plan Selected(int[] ids){
+  if(ids==null||ids.Length==0)throw new IOException("請至少勾選一個檔案。");
+  var selected=new HashSet<int>(ids);
+  if(ids.Length>rows.Count||selected.Count!=ids.Length||selected.Any(i=>i<0||i>=rows.Count))
+   throw new IOException("勾選清單有誤，請重新選取。");
+  return new Plan{root=root,token=token,rows=rows.Where((r,i)=>selected.Contains(i)).ToList()};
  }
  public bool CanRepair(){
   var a=rows.Where(r=>r.status=="conflict").ToArray();
@@ -442,6 +498,7 @@ class Plan{
   var index=new Dictionary<string,Job>(Ord);
   var byId=new Dictionary<string,Job>(Ord);
   foreach(var j in jobs){
+   if(j.direct)continue;
    try{
     string file=j.Target();
     if(j.state!="done")foreach(var x in Names(file))occupied.Add(x);
@@ -500,7 +557,7 @@ class Plan{
   if(rows[0].file.Rel.Contains("/")&&rows.All(x=>x.file.Rel.Split('/')[0]==first))title=first;
   long order=jobs.Count==0?0:jobs.Max(j=>j.order)+1;
   var taken=new HashSet<string>(Ord);
-  foreach(var j in jobs.Where(x=>x.state!="done")){try{foreach(var x in Names(j.Target()))taken.Add(x);}catch{}}
+  foreach(var j in jobs.Where(x=>!x.direct&&x.state!="done")){try{foreach(var x in Names(j.Target()))taken.Add(x);}catch{}}
   var sets=Folders(again,taken);
   var lookup=new Dictionary<string,Recent>(StringComparer.Ordinal);
   foreach(var x in places.recent)foreach(var n in x.names){string p=x.path.TrimEnd('/')+"/"+n;if(!lookup.ContainsKey(p))lookup[p]=x;}

@@ -1,4 +1,4 @@
-// PanPocket 1.6.0 RC1. Cloud edits never use local download paths.
+// PanPocket. Cloud edits never use local download paths.
 package main
 
 import (
