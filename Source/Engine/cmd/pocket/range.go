@@ -299,7 +299,7 @@ func download(parent context.Context, q req, c *http.Client, u string) error {
 	opts := tune{q.Threads, q.Span, q.Limit, q.Smart}.norm()
 	cur := opts.Threads
 	if opts.Smart {
-		cur = min(6, cur)
+		cur = min(8, cur)
 	}
 	var lim limiter
 	lim.set(opts.Limit)
@@ -331,6 +331,9 @@ func download(parent context.Context, q req, c *http.Client, u string) error {
 		}
 		h.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", begin, end))
 		h.Header.Set("User-Agent", ua())
+		if q.Op == "direct" {
+			h.Header.Set("Referer", "https://pan.baidu.com/")
+		}
 		h.Header.Set("Accept-Encoding", "identity")
 		r, err := c.Do(h)
 		if err != nil {
@@ -425,7 +428,7 @@ func download(parent context.Context, q req, c *http.Client, u string) error {
 			lim.set(opts.Limit)
 			cur = opts.Threads
 			if opts.Smart {
-				cur = min(6, cur)
+				cur = min(8, cur)
 			}
 			compareAt = time.Now()
 			prevRate = 0

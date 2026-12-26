@@ -82,7 +82,7 @@ func TestNestedShare(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(s))}, nil
 	})
-	a := walk(p, req{Id: "1abcde"}, map[string]string{})
+	a := shareFiles(context.Background(), p, req{Id: "1abcde"}, map[string]string{})
 	if len(a) != 1 || a[0].Rel != "課程/01.mp4" || a[0].Fid != "1234567890123456788" || calls != 2 {
 		t.Fatal(a)
 	}
