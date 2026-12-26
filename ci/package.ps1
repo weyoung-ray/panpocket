@@ -10,10 +10,10 @@ if ($Signed) {
   if ($sig.Status -ne 'Valid' -or $sig.SignatureType -ne 'Authenticode' -or !$sig.TimeStamperCertificate -or
       $sig.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'SignPath Foundation') { throw 'Invalid publisher, signature or timestamp' }
   if ((Get-Item $replacement).VersionInfo.ProductName -ne 'PanPocket' -or
-      (Get-Item $replacement).VersionInfo.ProductVersion -ne '1.6.0.0') { throw 'Wrong signed product' }
+      (Get-Item $replacement).VersionInfo.ProductVersion -ne '1.6.0.2') { throw 'Wrong signed product' }
   Copy-Item $replacement $exe -Force
 }
-$name = if ($Signed) { 'PanPocket-1.6.0-RC1-signed' } else { 'PanPocket-1.6.0-RC1-unsigned' }
+$name = if ($Signed) { 'PanPocket-1.6.0-RC2-signed' } else { 'PanPocket-1.6.0-RC2' }
 [void](New-Item -ItemType Directory -Path out)
 $path = "$root/out/$name.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory("$root/portable",$path,[IO.Compression.CompressionLevel]::Optimal,$false)

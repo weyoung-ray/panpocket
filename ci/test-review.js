@@ -5,6 +5,7 @@
  const check = (ok, name) => { if(!ok)throw Error(name) }
  const click = selector => modal.querySelector(selector).click()
  const data = (type,value) => receive({type,value})
+ check(document.title.includes('1.6.0 RC2')&&$('summary').textContent.includes('1.6.0 RC2'),'RC2 version')
  const files = [1,2,3,4].map(x=>({Fid:String(x),Rel:'folder/set.part'+x+'.rar',Size:3*2**30}))
  const rows = files.map(f=>({rel:f.Rel,size:f.Size,status:'new',family:'folder/set',have:0}))
  data('location',{path:'F:/Downloads',free:10*2**30})

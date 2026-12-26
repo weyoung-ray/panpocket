@@ -1,4 +1,4 @@
-// PanPocket 1.6.0 RC1. JSON lines on inherited pipes. No credential files or listeners.
+// PanPocket. JSON lines on inherited pipes. No credential files or listeners.
 package main
 
 import (

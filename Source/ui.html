@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="only light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline'">
-<title>PanPocket · 1.6.0 RC1</title>
+<title>PanPocket · 1.6.0 RC2</title>
 <style>
 :root{color-scheme:only light;--ink:#1d1d1f;--sub:#535861;--line:#e2e4e9;--blue:#005ec4;--tint:#e4efff;--gray:#f5f5f7}
 *{box-sizing:border-box}html,body,main,article,section,.row,dialog{background:#fff;color:var(--ink)}
@@ -243,7 +243,7 @@ function removeDialog(uid){dialog('remove','移除這筆任務？','<p>保留本
 function foot(){
  let v=sum(jobs,'speed'),n=jobs.filter(j=>state(j)=='active').length,total=sum(jobs,'size'),active=$('running')
  if(active)active.textContent=n
- $('summary').textContent=tab?'顯示 '+shown.length+' / '+nodes.length+' 項'+(quota?'　網盤已用 '+fmt(quota.used)+' / '+fmt(quota.total):''):'PanPocket 1.6.0 RC1　·　'+(jobs.length?fmt(sum(jobs,'bytes'))+' / '+fmt(total)+'　':'')+(loc.free>=0?'可用 '+fmt(loc.free):'')
+ $('summary').textContent=tab?'顯示 '+shown.length+' / '+nodes.length+' 項'+(quota?'　網盤已用 '+fmt(quota.used)+' / '+fmt(quota.total):''):'PanPocket 1.6.0 RC2　·　'+(jobs.length?fmt(sum(jobs,'bytes'))+' / '+fmt(total)+'　':'')+(loc.free>=0?'可用 '+fmt(loc.free):'')
  if(!tab)$('foot').innerHTML='<button class="flex monitor" title="下載效能" onclick="performanceView()">'+ico('speed')+'<b class=num>'+rate(v)+'</b><span class="dim hide">　'+n+' 筆下載中</span></button><div class="flex local">'+round('開啟下載位置','folder',"send('folder')")+'<span class="clip mono" title="'+esc(loc.path)+'">'+esc(loc.path||'尚未設定下載位置')+'</span>'+btn(loc.path?'更改':'選擇資料夾','',"send('choose')",'link')+round('複製路徑','copy',"send('copyPath')",'alt')+'</div>'
  else{
  let a=nodes.filter(x=>sel.has(x.Fid))
@@ -506,7 +506,7 @@ function renderSettings(chosen){
  }else if(section==2){
  body='<small>預設網盤轉存位置</small>'+pathChoice(draft.cloud,"chooseCloud(true)")+toggle('remember','保持百度登入')+'<p>目前狀態　'+esc(acct)+'。登出後將隱藏此帳號的任務與收藏。</p>'+btn(acct=='已登入百度'?'管理帳號':'登入百度','user','manageFromSettings()','plain')
  }else{
- body='<div class="appAbout flex">'+logo+'<div><b>PanPocket</b><small>1.6.0 RC1　·　Windows x64</small></div></div>'+btn('檢查更新','reload',"$('versionInfo').textContent='檢查中…';send('update')",'option')+'<small id=versionInfo></small>'+btn('GitHub 發行版本','down',"send('project',{id:'releases'})",'option')+btn('意見回報','log',"send('project',{id:'issues'})",'option')+btn('開源元件與授權','folder',"send('licenses')",'option')
+ body='<div class="appAbout flex">'+logo+'<div><b>PanPocket</b><small>1.6.0 RC2　·　Windows x64</small></div></div>'+btn('檢查更新','reload',"$('versionInfo').textContent='檢查中…';send('update')",'option')+'<small id=versionInfo></small>'+btn('GitHub 發行版本','down',"send('project',{id:'releases'})",'option')+btn('意見回報','log',"send('project',{id:'issues'})",'option')+btn('開源元件與授權','folder',"send('licenses')",'option')
  }
  dialog('settings','設定',nav+'<div class=settingPane>'+body+'</div>',btn('取消','','closeM()','plain')+btn('儲存設定','','savePrefs()','blue'))
 }

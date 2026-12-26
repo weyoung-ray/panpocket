@@ -27,7 +27,7 @@ static class Journal {
   Event(stage+" "+e.GetType().Name+" HRESULT=0x"+e.HResult.ToString("X8"));
  }
  public static string Text(){
-  lock(lines)return "PanPocket 1.6.0 RC1 x64 | Pocket Engine 1.6.0 | OS "+Environment.OSVersion.Version+" | CLR "+Environment.Version+
+  lock(lines)return "PanPocket 1.6.0 RC2 x64 | Pocket Engine 1.6.0 | OS "+Environment.OSVersion.Version+" | CLR "+Environment.Version+
     "\r\n"+String.Join("\r\n",lines.ToArray());
  }
 }

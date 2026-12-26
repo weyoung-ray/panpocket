@@ -11,7 +11,7 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Runtime.InteropServices;
-[assembly:System.Reflection.AssemblyVersion("1.6.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.6.0.2")]
 [assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly:System.Reflection.AssemblyProduct("PanPocket")]
 static class LogUI {
@@ -186,7 +186,7 @@ static class Program { public static readonly EventWaitHandle Wake=new EventWait
      string details=(cause is TypeLoadException||cause is MissingMethodException)?cause.Message:
       cause is System.IO.FileNotFoundException&&cause.Message.StartsWith("缺少 ")?cause.Message:"";
      MessageBox.Show("無法啟動，階段為「"+phase+"」。\n"+hint+"\n\n"+cause.GetType().Name+
-       "   0x"+cause.HResult.ToString("X8")+"\n"+details,"PanPocket 1.6.0");
+       "   0x"+cause.HResult.ToString("X8")+"\n"+details,"PanPocket 1.6.0 RC2");
     }
     return 1;
    }
@@ -227,7 +227,7 @@ class Pocket:Form{
   return len>0?dst.ToString():src;
  }
  public Pocket(){
-  Text="PanPocket   ·   1.6.0 RC1";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+  Text="PanPocket   ·   1.6.0 RC2";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
   Font=new Font("Microsoft JhengHei UI",10);StartPosition=FormStartPosition.CenterScreen;
   AutoScaleMode=AutoScaleMode.None;BackColor=Color.White;
   db=new Store(Path.Combine(Engine.Home,"tasks.sqlite"));
@@ -369,7 +369,7 @@ class Pocket:Form{
  async Task CheckUpdates(){
   try{
    using(var client=new System.Net.Http.HttpClient()){
-    client.Timeout=TimeSpan.FromSeconds(12);client.DefaultRequestHeaders.UserAgent.ParseAdd("PanPocket/1.6.0");
+    client.Timeout=TimeSpan.FromSeconds(12);client.DefaultRequestHeaders.UserAgent.ParseAdd("PanPocket/1.6.0-rc.2");
     var res=await client.GetAsync("https://api.github.com/repos/weyoung-ray/panpocket/releases/latest");
     if((int)res.StatusCode==404){Send("update","目前沒有可取得的正式版本。");return;}
     res.EnsureSuccessStatusCode();

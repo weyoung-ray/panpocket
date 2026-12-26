@@ -47,7 +47,7 @@ CheckDigest 'BaiduPCS-Go.exe' $hash
 ./ci/test-download.ps1
 $info = (Get-Item PanPocket.exe).VersionInfo
 Write-Host "Product $($info.ProductName) $($info.ProductVersion)"
-if ($info.ProductName -ne 'PanPocket' -or $info.ProductVersion -ne '1.6.0.0') { throw 'Wrong version metadata' }
+if ($info.ProductName -ne 'PanPocket' -or $info.ProductVersion -ne '1.6.0.2' -or $info.FileVersion -ne '1.6.0.2') { throw 'Wrong version metadata' }
 $stage = New-Item -ItemType Directory -Path portable
 foreach ($name in (@($deps.Keys) + @('PanPocket.exe','BaiduPCS-Go.exe','README.txt','README.md','README.en.md','README.zh-CN.md','CHANGELOG.md','LICENSE','PRIVACY.md','SIGNING.md'))) {
   Copy-Item -LiteralPath $name -Destination $stage.FullName

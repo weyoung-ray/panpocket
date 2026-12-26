@@ -1,4 +1,4 @@
-﻿PanPocket 1.6.0 RC1  |  Engine source overlay
+﻿PanPocket 1.6.0 RC2  |  Engine source overlay
 
 Apply these files to https://github.com/qjfoidnh/BaiduPCS-Go/tree/v4.0.2
 The added cmd/pocket package supplies the job protocol, selection and resumable transfers.

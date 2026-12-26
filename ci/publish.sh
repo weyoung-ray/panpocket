@@ -2,17 +2,23 @@
 set -euo pipefail
 case "$KIND" in
   unsigned)
-    tag=v1.6.0-rc.1.attested.1
+    tag=v1.6.0-rc.2
+    file=PanPocket-1.6.0-RC2.zip
     label='免安裝版（附建置來源證明）'
     ;;
   signed)
-    tag=v1.6.0-rc.1.signed.1
+    tag=v1.6.0-rc.2.signed.1
+    file=PanPocket-1.6.0-RC2-signed.zip
     label='免安裝簽署版'
     ;;
   *) exit 1 ;;
 esac
-file="PanPocket-1.6.0-RC1-$KIND.zip"
 cd out
+verify_bundle() {
+  gh attestation verify "$1" --bundle "$2" --repo "$GH_REPO" --source-ref refs/heads/main \
+    --source-digest "$GITHUB_SHA" --deny-self-hosted-runners --signer-workflow "$GH_REPO/.github/workflows/portable.yml"
+}
+verify_bundle "$file" "$file.jsonl"
 [[ "$ATTESTED_SHA256" =~ ^[0-9a-f]{64}$ ]]
 [[ "$ATTESTATION_URL" == "https://github.com/$GH_REPO/attestations/"?* ]]
 [[ $(tr -d '\r' < "$file.sha256") == "$ATTESTED_SHA256  $file" ]]
@@ -25,10 +31,10 @@ fi
 # Do not publish against an unrelated pre-existing tag.
 existing=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" -q ".[] | select(.ref == \"refs/tags/$tag\") | .ref")
 [[ -z "$existing" ]]
-title="PanPocket 1.6.0 RC1 · Windows x64 $label"
+title="PanPocket v1.6.0 RC2 · Windows x64 $label"
 {
   printf '## %s\n\n' "$title"
-  echo '完整解壓縮至可寫入的資料夾。從舊版更新時先退出通知區的程式，備份後覆蓋，保留 Data、.partial 和 .ppstate。'
+  cat ../RELEASE_NOTES.md
   echo
   if [[ $KIND == signed ]]; then
     echo '數位簽章只涵蓋 PanPocket.exe。下載引擎與第三方元件各自保留原有簽署狀態。請檢查主程式的「內容 → 數位簽章」。'
@@ -41,13 +47,19 @@ title="PanPocket 1.6.0 RC1 · Windows x64 $label"
   printf '\nSHA-256 `%s`\n\n進階驗證可使用 GitHub CLI，執行 PanPocket 無需安裝此工具。\n\n' "$ATTESTED_SHA256"
   printf '```powershell\ngh attestation verify "%s" --repo %s --signer-workflow %s/.github/workflows/portable.yml --source-ref refs/heads/main --source-digest %s --deny-self-hosted-runners\n```\n' "$file" "$GH_REPO" "$GH_REPO" "$GITHUB_SHA"
 } > notes.md
-gh release create "$tag" "$file" "$file.sha256" --target "$GITHUB_SHA" --prerelease --draft --title "$title" --notes-file notes.md
+gh release create "$tag" "$file" "$file.sha256" "$file.jsonl" --target "$GITHUB_SHA" --prerelease --draft --title "$title" --notes-file notes.md
 gh release download "$tag" -D check
 cmp "$file" "check/$file"
 cmp "$file.sha256" "check/$file.sha256"
+cmp "$file.jsonl" "check/$file.jsonl"
 [[ "$(gh api "repos/$GH_REPO/commits/main" -q .sha)" == "$GITHUB_SHA" ]]
 gh release edit "$tag" --draft=false
-for asset in "$file" "$file.sha256"; do
+gh release view "$tag" --json isDraft,isPrerelease,url --jq 'select(.isPrerelease and (.isDraft | not)) | .url' | grep -Fx "https://github.com/$GH_REPO/releases/tag/$tag"
+[[ "$(gh api "repos/$GH_REPO/commits/$tag" -q .sha)" == "$GITHUB_SHA" ]]
+for asset in "$file" "$file.sha256" "$file.jsonl"; do
   curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GH_REPO/releases/download/$tag/$asset" -o "check/public-$asset"
   cmp "$asset" "check/public-$asset"
 done
+(cd check && cp "public-$file" "$file" && cp "public-$file.sha256" "$file.sha256" && sha256sum -c "$file.sha256")
+verify_bundle "check/$file" "check/public-$file.jsonl"
+printf 'Verified published %s, SHA-256 %s, attestation %s\n' "$tag" "$ATTESTED_SHA256" "$ATTESTATION_URL"
