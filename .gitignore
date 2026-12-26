@@ -1,0 +1,13 @@
+Data/
+*.partial
+*.ppstate*
+*.bak*
+*.log
+*.sqlite*
+*.zip
+*.pdb
+*.tmp
+.vs/
+bin/
+obj/
+!dist/PanPocket-1.6.0-RC1.zip
