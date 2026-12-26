@@ -4,6 +4,8 @@ $root = (Get-Location).Path
 $exe = "$root/portable/PanPocket.exe"
 if ($Signed) {
   $replacement = "$root/signed/PanPocket.exe"
+  python ci/check-payload.py $exe $replacement
+  if ($LASTEXITCODE) { throw "Signed payload mismatch" }
   $sig = Get-AuthenticodeSignature -FilePath $replacement
   if ($sig.Status -ne 'Valid' -or $sig.SignatureType -ne 'Authenticode' -or !$sig.TimeStamperCertificate -or
       $sig.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'SignPath Foundation') { throw 'Invalid publisher, signature or timestamp' }

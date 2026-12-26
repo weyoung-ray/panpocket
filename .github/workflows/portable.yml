@@ -26,6 +26,8 @@ jobs:
       - name: Test engine and compile desktop application
         shell: pwsh
         run: ./ci/build.ps1
+      - name: Test payload comparison and rejection of invalid input
+        run: python ci/test-payload.py
       - name: Test portable ZIP and integrity checks
         shell: pwsh
         run: ./ci/package.ps1
@@ -49,3 +51,88 @@ jobs:
           path: out
       - name: Verify SHA-256 and scan the archive and extracted files
         run: SCAN_RC1=yes bash ci/scan.sh
+  sign:
+    if: github.event_name == 'workflow_dispatch' && inputs.sign && github.ref == 'refs/heads/main' && github.repository == 'weyoung-ray/panpocket'
+    needs: scan
+    runs-on: windows-2022
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: unsigned-check
+          path: candidate
+      - name: Extract verified build from this run
+        shell: pwsh
+        run: |
+          $zip = 'candidate/PanPocket-1.6.0-RC1-ci-unsigned.zip'
+          if ((Get-FileHash $zip).Hash -ne (Get-Content "$zip.sha256").Split(' ')[0]) { throw 'Wrong digest' }
+          Expand-Archive $zip -DestinationPath portable
+      - name: Upload only PanPocket.exe
+        id: exe
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-executable
+          path: portable/PanPocket.exe
+          if-no-files-found: error
+          retention-days: 2
+      - name: Request manual signing approval
+        uses: SignPath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_SLUG }}
+          github-artifact-id: ${{ steps.exe.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+      - name: Verify timestamp, publisher and binary identity, retest ZIP
+        shell: pwsh
+        run: ./ci/package.ps1 -Signed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-signed
+          path: out/*
+          if-no-files-found: error
+          retention-days: 2
+  scan-signed:
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: verified-signed
+          path: out
+      - run: bash ci/scan.sh
+  publish:
+    needs: scan-signed
+    if: github.event_name == 'workflow_dispatch' && inputs.sign && github.ref == 'refs/heads/main' && github.repository == 'weyoung-ray/panpocket'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency: panpocket-signed-release
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: verified-signed
+          path: out
+      - name: Verify draft, publish and compare public download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash ci/publish.sh
