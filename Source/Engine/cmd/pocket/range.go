@@ -331,9 +331,6 @@ func download(parent context.Context, q req, c *http.Client, u string) error {
 		}
 		h.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", begin, end))
 		h.Header.Set("User-Agent", ua())
-		if q.Op == "direct" {
-			h.Header.Set("Referer", "https://pan.baidu.com/")
-		}
 		h.Header.Set("Accept-Encoding", "identity")
 		r, err := c.Do(h)
 		if err != nil {

@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	b "github.com/qjfoidnh/BaiduPCS-Go/baidupcs"
+	"github.com/tidwall/gjson"
 	"io"
 	"net/http"
 	"net/url"
@@ -115,7 +116,6 @@ func verify(p *b.BaiduPCS, q req) map[string]string {
 	if t["ErrMsg"] != "0" || t["shareid"] == "" {
 		fail("無法取得分享資訊")
 	}
-	t["randsk"] = v["randsk"]
 	return t
 }
 func query(q req, t map[string]string, dir string, n int) map[string]string {
@@ -131,6 +131,60 @@ func query(q req, t map[string]string, dir string, n int) map[string]string {
 }
 func segment(s string) bool {
 	return s != "" && s != "." && s != ".." && !strings.ContainsAny(s, "/\x00\\")
+}
+func walk(p *b.BaiduPCS, q req, t map[string]string) []File {
+	var all []File
+	seen := map[string]bool{}
+	var visit func(string, string, int)
+	visit = func(dir, base string, depth int) {
+		if depth > 60 || len(seen) > 50000 {
+			fail("分享目錄過大，請拆分分享")
+		}
+		for pg := 1; pg <= 2000; pg++ {
+			u := p.GenerateShareQueryURL("list", query(q, t, dir, pg))
+			h, _ := http.NewRequest("GET", u.String(), nil)
+			h.Header.Set("Referer", "https://pan.baidu.com/s/"+q.Id)
+			h.Header.Set("User-Agent", b.NetdiskUA)
+			res, e := p.GetClient().Client.Do(h)
+			check(e)
+			data, e := io.ReadAll(io.LimitReader(res.Body, 32<<20))
+			res.Body.Close()
+			check(e)
+			j := gjson.ParseBytes(data)
+			items := j.Get("list")
+			if !items.IsArray() || j.Get("errno").Int() != 0 {
+				fail(fmt.Sprintf("無法列出分享內容 (%d)", j.Get("errno").Int()))
+			}
+			arr := items.Array()
+			before := len(seen)
+			for _, a := range arr {
+				id := a.Get("fs_id").String()
+				name := a.Get("server_filename").String()
+				if !numeric.MatchString(id) || !segment(name) {
+					fail("無法辨識分享檔名或編號")
+				}
+				if seen[id] {
+					continue
+				}
+				seen[id] = true
+				rel := path.Join(base, name)
+				if a.Get("isdir").Int() == 1 {
+					d := a.Get("path").String()
+					if d == "" {
+						fail("無法取得子資料夾")
+					}
+					visit(d, rel, depth+1)
+				} else {
+					all = append(all, File{rel, id, "", a.Get("size").Int()})
+				}
+			}
+			if len(arr) == 0 || len(seen) == before || len(arr) < 100 && !j.Get("has_more").Bool() {
+				break
+			}
+		}
+	}
+	visit("", "", 0)
+	return all
 }
 func transfer(p *b.BaiduPCS, q req, t map[string]string, only bool) {
 	if !folder.MatchString(q.Dir) {
@@ -228,9 +282,6 @@ func locate(p *b.BaiduPCS, s string) ([]string, *http.Client) {
 	if len(feeds) == 0 {
 		fail("沒有可用的下載位置")
 	}
-	return feeds, dataClient(jar)
-}
-func dataClient(jar http.CookieJar) *http.Client {
 	var transport http.RoundTripper = http.DefaultTransport
 	if t, ok := transport.(*http.Transport); ok {
 		cp := t.Clone()
@@ -239,7 +290,7 @@ func dataClient(jar http.CookieJar) *http.Client {
 		cp.ResponseHeaderTimeout = 18 * time.Second
 		transport = cp
 	}
-	return &http.Client{Jar: jar, Transport: transport, CheckRedirect: redirect}
+	return feeds, &http.Client{Jar: jar, Transport: transport, CheckRedirect: redirect}
 }
 func start(ctx context.Context, q req) {
 	startWith(ctx, q, connect(q.Session))
@@ -262,19 +313,17 @@ func startWith(ctx context.Context, q req, p *b.BaiduPCS) {
 			owner = fmt.Sprint(uid)
 		}
 		send(M{"kind": "quota", "total": total, "used": used, "owner": owner})
-	case "list":
-		fs := shareFiles(ctx, p, q, verify(p, q))
-		if len(fs) == 0 {
-			fail("沒有取得檔案清單")
+	case "list", "compat":
+		t := verify(p, q)
+		var fs []File
+		if q.Op == "list" {
+			fs = walk(p, q, t)
+		} else {
+			transfer(p, q, t, false)
+			send(M{"kind": "stored", "dir": q.Dir})
+			time.Sleep(2 * time.Second)
+			fs = cloud(p, q)
 		}
-		send(M{"kind": "files", "files": fs})
-	case "direct":
-		directFetch(ctx, p, q)
-	case "compat":
-		transfer(p, q, verify(p, q), false)
-		send(M{"kind": "stored", "dir": q.Dir})
-		time.Sleep(2 * time.Second)
-		fs := cloud(p, q)
 		if len(fs) == 0 {
 			fail("沒有取得檔案清單")
 		}
@@ -313,44 +362,42 @@ func startWith(ctx context.Context, q req, p *b.BaiduPCS) {
 			url = q.Feeds[0]
 		}
 		q.Key = fmt.Sprintf("%d:%d:%s", meta.FsID, q.Size, meta.MD5)
-		finishDownload(ctx, q, client, url, meta.MD5, (len(meta.BlockList) == 1 || q.Adopt) && validHash(meta.MD5))
+		e := download(ctx, q, client, url)
+		if e != nil {
+			fail(e.Error())
+		}
+		// Save a local content receipt even where the provider omits a full-file checksum.
+		{
+			compare := (len(meta.BlockList) == 1 || q.Adopt) && validHash(meta.MD5)
+			send(M{"kind": "phase", "text": "驗證檔案"})
+			f, e := os.Open(q.Dest + ".partial")
+			check(e)
+			h := md5.New()
+			_, e = io.CopyBuffer(h, &verifyReader{ctx: ctx, r: f}, make([]byte, 1<<20))
+			f.Close()
+			check(e)
+			local := hex.EncodeToString(h.Sum(nil))
+			if compare && local != strings.ToLower(meta.MD5) {
+				os.Rename(q.Dest+".ppstate", q.Dest+".ppstate.invalid")
+				fail("檔案校驗失敗，請從網盤重新選取並另存")
+			}
+			send(M{"kind": "receipt", "receipt": local})
+		}
+		if ctx.Err() != nil {
+			fail("已暫停")
+		}
+		if _, e = os.Stat(q.Dest); !os.IsNotExist(e) {
+			fail("目標已存在，未覆蓋")
+		}
+		if e = os.Rename(q.Dest+".partial", q.Dest); e != nil {
+			fail("無法完成檔案更名")
+		}
+		os.Remove(q.Dest + ".ppstate")
 
 	default:
 		fail("無效指令")
 	}
 	send(M{"kind": "done"})
-}
-func finishDownload(ctx context.Context, q req, client *http.Client, url, digest string, compare bool) {
-	e := download(ctx, q, client, url)
-	if e != nil {
-		fail(e.Error())
-	}
-	// Save a local content receipt even where the provider omits a full-file checksum.
-	{
-		send(M{"kind": "phase", "text": "驗證檔案"})
-		f, e := os.Open(q.Dest + ".partial")
-		check(e)
-		h := md5.New()
-		_, e = io.CopyBuffer(h, &verifyReader{ctx: ctx, r: f}, make([]byte, 1<<20))
-		f.Close()
-		check(e)
-		local := hex.EncodeToString(h.Sum(nil))
-		if compare && local != strings.ToLower(digest) {
-			os.Rename(q.Dest+".ppstate", q.Dest+".ppstate.invalid")
-			fail("檔案校驗失敗，請重新選取並另存")
-		}
-		send(M{"kind": "receipt", "receipt": local})
-	}
-	if ctx.Err() != nil {
-		fail("已暫停")
-	}
-	if _, e = os.Stat(q.Dest); !os.IsNotExist(e) {
-		fail("目標已存在，未覆蓋")
-	}
-	if e = os.Rename(q.Dest+".partial", q.Dest); e != nil {
-		fail("無法完成檔案更名")
-	}
-	os.Remove(q.Dest + ".ppstate")
 }
 func main() {
 	defer func() {
