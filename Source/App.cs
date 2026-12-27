@@ -228,18 +228,22 @@ class Pocket:Form{
  }
  public Pocket(){
   Text="PanPocket   ·   1.6.0 RC2";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-  Font=new Font("Microsoft JhengHei UI",10);StartPosition=FormStartPosition.CenterScreen;
+  Font=new Font("Microsoft JhengHei UI",10);StartPosition=FormStartPosition.Manual;
   AutoScaleMode=AutoScaleMode.None;BackColor=Color.White;
   db=new Store(Path.Combine(Engine.Home,"tasks.sqlite"));
   db.Detach();places=new Places();
   prefs=db.Get<Preferences>("settings").FirstOrDefault()??new Preferences();prefs.Bound();simplified=prefs.language=="zh-Hans";
 
   dest=Engine.Recall();
-  var bounds=Screen.PrimaryScreen.WorkingArea;float dpi;
+  // Create the handle on the launch monitor so the DPI and working area agree.
+  var bounds=Screen.FromPoint(Cursor.Position).WorkingArea;float dpi;
+  Location=bounds.Location;
   using(var g=CreateGraphics())dpi=g.DpiX/96f;
   float ratio=prefs.dpi>0?dpi*96f/prefs.dpi:1f;
   MinimumSize=new Size(Math.Min(bounds.Width,(int)(720*dpi)),Math.Min(bounds.Height,(int)(480*dpi)));
   Size=new Size(Math.Min(bounds.Width-20,prefs.width>0?(int)(prefs.width*ratio):(int)(1140*dpi)),Math.Min(bounds.Height-30,prefs.height>0?(int)(prefs.height*ratio):(int)(770*dpi)));
+  // CreateGraphics creates the handle before sizing. Center the final outer bounds once.
+  Location=new Point(bounds.Left+(bounds.Width-Width)/2,bounds.Top+(bounds.Height-Height)/2);
   DpiChanged+=(o,e)=>{
    var a=Screen.FromRectangle(e.SuggestedRectangle).WorkingArea;
    MinimumSize=new Size(Math.Min(a.Width,720*e.DeviceDpiNew/96),Math.Min(a.Height,480*e.DeviceDpiNew/96));
