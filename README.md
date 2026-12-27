@@ -4,13 +4,13 @@
 
 Windows 10 / 11 x64 的百度網盤下載工具。分享連結會先整份轉存到網盤，確認下載時可逐檔勾選。也可以從「我的網盤」選取已有的檔案。
 
-**[下載 PanPocket 1.6.0 RC2 · Windows x64 免安裝版](https://github.com/weyoung-ray/panpocket/releases/download/v1.6.0-rc.2/PanPocket-1.6.0-RC2.zip)**
+**[下載 PanPocket 1.6.0 RC2 · Windows x64 免安裝版](https://github.com/weyoung-ray/panpocket/releases/download/v1.6.0-rc.2.build.2/PanPocket-1.6.0-RC2.zip)**
 
 RC2 附 [GitHub 建置來源證明](SIGNING.md#build-provenance) 與 SHA-256。主程式未加上 Windows 數位簽章，Windows 可能顯示「不明的發行者」。
 
-[Release & SHA-256](https://github.com/weyoung-ray/panpocket/releases/tag/v1.6.0-rc.2) · [Code signing policy](SIGNING.md) · [Privacy](PRIVACY.md) · [MIT](LICENSE) · [Windows CI](https://github.com/weyoung-ray/panpocket/actions/workflows/portable.yml)
+[Release & SHA-256](https://github.com/weyoung-ray/panpocket/releases/tag/v1.6.0-rc.2.build.2) · [Code signing policy](SIGNING.md) · [Privacy](PRIVACY.md) · [MIT](LICENSE) · [Windows CI](https://github.com/weyoung-ray/panpocket/actions/workflows/portable.yml)
 
-[發行版本](https://github.com/weyoung-ray/panpocket/releases) · [回報問題](https://github.com/weyoung-ray/panpocket/issues/new?template=bug_report.md) · [SHA-256](https://github.com/weyoung-ray/panpocket/releases/download/v1.6.0-rc.2/PanPocket-1.6.0-RC2.zip.sha256)
+[發行版本](https://github.com/weyoung-ray/panpocket/releases) · [回報問題](https://github.com/weyoung-ray/panpocket/issues/new?template=bug_report.md) · [SHA-256](https://github.com/weyoung-ray/panpocket/releases/download/v1.6.0-rc.2.build.2/PanPocket-1.6.0-RC2.zip.sha256)
 
 這是公開測試版。請下載上方的 `PanPocket-1.6.0-RC2.zip`。GitHub 的「Code → Download ZIP」是專案原始碼。
 

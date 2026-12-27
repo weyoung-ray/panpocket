@@ -2,9 +2,9 @@
 set -euo pipefail
 case "$KIND" in
   unsigned)
-    tag=v1.6.0-rc.2
+    tag=v1.6.0-rc.2.build.2
     file=PanPocket-1.6.0-RC2.zip
-    label='免安裝版（附建置來源證明）'
+    label='免安裝版（第二次建置，修正視窗置中）'
     ;;
   signed)
     tag=v1.6.0-rc.2.signed.1
