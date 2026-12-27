@@ -142,6 +142,7 @@ jobs:
     outputs:
       sha256: ${{ steps.check.outputs.sha256 }}
       url: ${{ steps.proof.outputs.attestation-url }}
+      staged: ${{ steps.stage.outcome }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -181,13 +182,18 @@ jobs:
           done
           exit 1
       - name: Stage the verified GitHub attestation for the release
-        if: github.event_name == 'workflow_dispatch' && (inputs.publish_unsigned || inputs.sign)
+        id: stage
+        # The one-off RC2 rebuild is bound to the released fix and the release title.
+        if: >-
+          (github.event_name == 'workflow_dispatch' && inputs.publish_unsigned != inputs.sign) ||
+          (github.event_name == 'push' && github.event.before == '5d94968085605c364ad629ea68c217d77162a90a' &&
+           startsWith(github.event.head_commit.message, 'Publish PanPocket RC2 build 2 with centered startup window'))
         env:
           FILE: ${{ steps.check.outputs.file }}
           BUNDLE: ${{ steps.proof.outputs.bundle-path }}
         run: cp "$BUNDLE" "$FILE.jsonl"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: github.event_name == 'workflow_dispatch' && (inputs.publish_unsigned || inputs.sign)
+        if: steps.stage.outcome == 'success'
         with:
           name: verified-provenance
           path: out/*.zip.jsonl
@@ -197,8 +203,8 @@ jobs:
     needs: attest
     if: >-
       always() && !cancelled() && needs.attest.result == 'success' &&
-      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-      github.repository == 'weyoung-ray/panpocket' && inputs.publish_unsigned != inputs.sign
+      needs.attest.outputs.staged == 'success' && github.ref == 'refs/heads/main' &&
+      github.repository == 'weyoung-ray/panpocket'
     permissions:
       contents: write
     runs-on: ubuntu-24.04

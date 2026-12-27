@@ -1,10 +1,10 @@
 # PanPocket 1.6.0 RC2
 
-**[下载 Windows x64 免安装版](https://github.com/weyoung-ray/panpocket/releases/download/v1.6.0-rc.2/PanPocket-1.6.0-RC2.zip)**
+**[下载 Windows x64 免安装版](https://github.com/weyoung-ray/panpocket/releases/download/v1.6.0-rc.2.build.2/PanPocket-1.6.0-RC2.zip)**
 
 RC2 发布页附有 SHA-256 和 [GitHub 构建来源证明](SIGNING.md#build-provenance)。主程序未添加 Windows 数字签名。
 
-[Release & SHA-256](https://github.com/weyoung-ray/panpocket/releases/tag/v1.6.0-rc.2) · [Code signing policy](SIGNING.md) · [Privacy](PRIVACY.md) · [MIT](LICENSE) · [Windows CI](https://github.com/weyoung-ray/panpocket/actions/workflows/portable.yml)
+[Release & SHA-256](https://github.com/weyoung-ray/panpocket/releases/tag/v1.6.0-rc.2.build.2) · [Code signing policy](SIGNING.md) · [Privacy](PRIVACY.md) · [MIT](LICENSE) · [Windows CI](https://github.com/weyoung-ray/panpocket/actions/workflows/portable.yml)
 
 适用于 Windows 10 / 11 x64 的便携式百度网盘下载工具。需要 .NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。
 
