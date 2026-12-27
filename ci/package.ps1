@@ -27,6 +27,16 @@ function CheckStart([int]$expected) {
   if ($p.ExitCode -ne $expected) { throw "Expected $expected, got $($p.ExitCode)" }
 }
 CheckStart 0
+# Exercise the unpacked WinForms executable with its isolated, fresh profile.
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+$csc = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\Current\Bin\Roslyn\csc.exe | Select-Object -First 1
+& $csc /nologo /platform:x64 "/out:$test/window.exe" /r:System.Drawing.dll /r:System.Windows.Forms.dll ci/window.cs
+if ($LASTEXITCODE) { throw 'Window test compilation failed' }
+Push-Location $test
+try {
+  & .\window.exe
+  if ($LASTEXITCODE) { throw 'Window startup test failed' }
+} finally { Pop-Location }
 [IO.File]::AppendAllText("$test/BaiduPCS-Go.exe",'tamper')
 CheckStart 1
 $hash = (Get-FileHash $path).Hash.ToLowerInvariant()
